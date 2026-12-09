@@ -1,0 +1,28 @@
+html body .skando-mascot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  animation: none;
+  rotate: none;
+}
+
+.skando-canvas, html body .skando-mascot .skando-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.skando-canvas { opacity: 0; }
+.skando-mascot[data-model-ready] .skando-canvas { opacity: 1; }
+html body .skando-mascot[data-model-ready] .skando-fallback { display: none; }
+html body .skando-fallback {
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+button.korti[data-movement="Corner"], button.korti[data-movement="Quiet"] { cursor: pointer; }
+.skando-actions summary { cursor: pointer; }
+.skando-actions[open] summary { margin-block-end: 8px; }

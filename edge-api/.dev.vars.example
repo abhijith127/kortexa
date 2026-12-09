@@ -1,0 +1,24 @@
+# Copy to .dev.vars and fill only the providers you have configured.
+# Each pool accepts comma- or newline-separated keys; empty pools are skipped.
+GROQ_API_KEYS=
+OPENROUTER_API_KEYS=
+GEMINI_API_KEYS=
+CEREBRAS_API_KEYS=
+SAMBANOVA_API_KEYS=
+GITHUB_MODELS_TOKENS=
+COHERE_API_KEYS=
+HF_API_TOKENS=
+NVIDIA_NIM_API_KEYS=
+MISTRAL_API_KEYS=
+REQUESTY_API_KEYS=
+FREELLM_API_TOKENS=
+
+# Optional model and endpoint overrides. Built-in URLs/models live in src/config/tokens.ts.
+# CEREBRAS_MODEL=
+# SAMBANOVA_MODEL=
+# GITHUB_MODELS_MODEL=
+# COHERE_MODEL=
+# HUGGINGFACE_MODEL=
+# Media generation uses OPENROUTER_API_KEYS. FLUX runs through the Workers AI binding.
+# OPENROUTER_IMAGE_MODEL=bytedance-seed/seedream-4.5
+# OPENROUTER_VIDEO_MODEL=google/veo-3.1

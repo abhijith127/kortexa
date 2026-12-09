@@ -1,0 +1,276 @@
+/**
+ * Kortexa Interactions - Smooth Transitions & Hover States
+ * Obidian Nexus Design System
+ */
+
+/* Focus Ring */
+:where(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Tap Highlight */
+button, summary, label[for], .feature-option, .slide-option {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Interactive Elements */
+button:not(:disabled), summary, .upload-button {
+  cursor: pointer;
+  transition: all var(--motion-normal) var(--ease-standard);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+/* Base Button Styles */
+.interactive-button,
+.mode-switcher button,
+.feature-option,
+.slide-option,
+.quick-action-chip,
+.provider-button,
+.quiet-button,
+.sign-out-button,
+.send-button,
+.icon-button {
+  transition:
+    color var(--motion-normal) var(--ease-standard),
+    background-color var(--motion-normal) var(--ease-standard),
+    border-color var(--motion-normal) var(--ease-standard),
+    box-shadow var(--motion-normal) var(--ease-standard),
+    transform var(--motion-normal) var(--ease-emphasized),
+    filter var(--motion-normal) var(--ease-standard);
+}
+
+/* Hover Effects */
+.interactive-button:hover:not(:disabled),
+.mode-switcher button:hover:not(:disabled),
+.feature-option:hover:not(:disabled),
+.slide-option:hover:not(:disabled),
+.quick-action-chip:hover,
+.provider-button:hover:not(:disabled),
+.quiet-button:hover,
+.sign-out-button:hover:not(:disabled),
+.icon-button:hover:not(:disabled),
+.send-button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--mode-accent, var(--accent-primary)) 42%, transparent);
+  filter: brightness(1.05);
+}
+
+.interactive-button:hover:not(:disabled),
+.send-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Active/Pressed States */
+.interactive-button:active:not(:disabled),
+.mode-switcher button:active:not(:disabled),
+.feature-option:active:not(:disabled),
+.slide-option:active:not(:disabled),
+.quick-action-chip:active,
+.provider-button:active:not(:disabled),
+.send-button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Mode Switcher Active State */
+.mode-switcher button[aria-pressed="true"] {
+  background: var(--mode-accent);
+  color: #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--mode-accent) 28%, transparent);
+}
+
+.mode-family .mode-switcher button[aria-pressed="true"] {
+  background: var(--accent-secondary);
+}
+
+/* Feature Option Selected State */
+.feature-option.is-selected {
+  border-color: color-mix(in srgb, var(--mode-accent) 35%, var(--border-subtle));
+  background: var(--mode-tint);
+  color: var(--mode-accent-strong);
+}
+
+/* Radio Button Rating States */
+.flashcard-controls .rated {
+  border-color: var(--mode-accent);
+  background: var(--mode-tint);
+  color: var(--mode-accent-strong);
+  box-shadow: inset 0 0 0 1px var(--mode-accent);
+}
+
+/* Focus States for Form Elements */
+.feature-search:focus,
+.prompt-input:focus,
+.ppt-builder input:focus,
+.ppt-builder textarea:focus,
+.modal-panel input:focus {
+  border-color: var(--mode-accent, var(--accent-primary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mode-accent) 15%, transparent);
+}
+
+/* Voice Recording Animation */
+.voice-button.is-listening {
+  position: relative;
+  animation: voicePulse 1.4s ease-out infinite;
+  color: #ef4444;
+}
+
+.voice-button.is-listening::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid rgb(239 68 68 / 55%);
+  border-radius: inherit;
+  animation: voiceRing 1.4s ease-out infinite;
+}
+
+/* Voice Pulse Animation */
+@keyframes voicePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 32%); }
+  50% { box-shadow: 0 0 0 8px rgb(239 68 68 / 0%); }
+}
+
+@keyframes voiceRing {
+  from { opacity: 0.75; transform: scale(0.96); }
+  to { opacity: 0; transform: scale(1.12); }
+}
+
+/* Agent State Animations */
+@keyframes agentPulse {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-cinema) 12%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-cinema) 25%, transparent); }
+}
+
+@keyframes thinkingGlow {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--state-thinking) 12%, transparent); }
+  50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--state-thinking) 35%, transparent); }
+}
+
+/* Message Arrival Animation */
+@keyframes messageArrival {
+  0% { opacity: 0.5; transform: translateY(5px) scale(0.92); }
+  70% { transform: translateY(-2px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Assistant Message Arrival */
+.assistant-message[data-animated="true"] .assistant-mark {
+  animation: messageArrival 540ms var(--ease-emphasized) both;
+}
+
+/* Cursor Blink */
+@keyframes cursorBlink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* App entry and focused interaction motion */
+@keyframes softReveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes orbitDrift {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(360deg) scale(1.04); }
+}
+
+@keyframes brandBreathe {
+  0%, 100% { box-shadow: 0 5px 20px rgb(139 92 246 / 28%); }
+  50% { box-shadow: 0 7px 30px rgb(139 92 246 / 48%); }
+}
+
+.auth-loading .brand-mark {
+  animation: brandBreathe 2.6s ease-in-out infinite;
+}
+
+.auth-page {
+  animation: softReveal 560ms var(--ease-emphasized) backwards;
+}
+
+.auth-story::after {
+  animation: orbitDrift 70s linear infinite;
+}
+
+.auth-story-copy,
+.auth-panel {
+  animation: softReveal 680ms var(--ease-emphasized) backwards;
+}
+
+.auth-panel {
+  animation-delay: 90ms;
+}
+
+.provider-button {
+  animation: softReveal 520ms var(--ease-emphasized) backwards;
+}
+
+.workspace-shell {
+  animation: softReveal 420ms var(--ease-emphasized) backwards;
+}
+
+.workspace-sidebar {
+  animation: softFade 520ms var(--ease-emphasized) backwards;
+}
+
+.workspace-topbar {
+  animation: softFade 420ms var(--ease-emphasized) backwards;
+}
+
+.daily-brief,
+.ppt-builder-section {
+  animation: softReveal 500ms var(--ease-emphasized) backwards;
+}
+
+.welcome-panel {
+  animation: softReveal 620ms var(--ease-emphasized) backwards;
+}
+
+.starter-grid button {
+  animation: softReveal 480ms var(--ease-emphasized) backwards;
+}
+
+.starter-grid button:nth-child(2) { animation-delay: 70ms; }
+.starter-grid button:nth-child(3) { animation-delay: 140ms; }
+.starter-grid button:nth-child(4) { animation-delay: 210ms; }
+
+.chat-turn {
+  animation: softReveal 380ms var(--ease-emphasized) backwards;
+}
+
+.assistant-message .output-card {
+  animation: softReveal 500ms var(--ease-emphasized) backwards;
+}
+
+.modal-panel,
+.profile-panel {
+  animation: softReveal 260ms var(--ease-emphasized) backwards;
+}
+
+.feature-hub-category {
+  animation: softReveal 360ms var(--ease-emphasized) backwards;
+}
+
+.composer-dock {
+  animation: softReveal 560ms var(--ease-emphasized) backwards;
+}
+
+@keyframes softFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

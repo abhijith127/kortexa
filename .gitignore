@@ -1,0 +1,26 @@
+# Dependencies & local environments
+node_modules/
+.pnpm-store/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build & Wrangler artifacts
+dist/
+build/
+.wrangler/
+
+# Secrets & local env files
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

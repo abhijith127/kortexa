@@ -1,0 +1,15 @@
+name = "edge-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-05"
+
+# Keep the TypeScript parser on its browser-safe path inside workerd.
+[define]
+"process.browser" = "true"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+  binding = "DB"
+  database_name = "kortexa-db"
+  database_id = "112503e7-3c6e-42ee-b66c-ef59e35cde28"

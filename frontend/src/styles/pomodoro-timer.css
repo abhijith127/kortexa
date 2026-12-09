@@ -1,0 +1,233 @@
+.pomodoro-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 7vh 20px;
+  overflow-y: auto;
+  background: rgba(6, 6, 8, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+.pomodoro-panel {
+  width: min(100%, 620px);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2xl);
+}
+
+.pomodoro-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pomodoro-header h2,
+.pomodoro-header p,
+.pomodoro-note,
+.pomodoro-muted {
+  margin: 0;
+}
+
+.pomodoro-header h2 {
+  margin-top: 5px;
+  font-size: 1.15rem;
+}
+
+.pomodoro-header p,
+.pomodoro-note,
+.pomodoro-muted {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.pomodoro-header p {
+  margin-top: 6px;
+}
+
+.pomodoro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.pomodoro-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pomodoro-ring {
+  width: 230px;
+  height: 230px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.pomodoro-clock-face {
+  width: 204px;
+  height: 204px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--surface-panel);
+  border-radius: 50%;
+}
+
+.pomodoro-phase {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.pomodoro-clock-face strong {
+  font-size: 2.7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.pomodoro-clock-face > span:last-child {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.pomodoro-session-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.pomodoro-session-count strong {
+  font-size: 1rem;
+}
+
+.pomodoro-session-count span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.pomodoro-controls {
+  width: min(100%, 420px);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.pomodoro-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.pomodoro-controls input {
+  width: 100%;
+  padding: 9px 10px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.pomodoro-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pomodoro-primary,
+.pomodoro-secondary {
+  padding: 9px 14px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.pomodoro-primary {
+  min-width: 120px;
+  color: var(--text-on-accent, #fff);
+  background: var(--accent, #635bff);
+  border-color: transparent;
+}
+
+.pomodoro-content button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pomodoro-error,
+.pomodoro-status,
+.pomodoro-note {
+  width: 100%;
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.pomodoro-error {
+  color: var(--color-danger, #ff8585);
+}
+
+.pomodoro-error p {
+  margin: 0 0 8px;
+}
+
+.pomodoro-status {
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.pomodoro-note {
+  padding-top: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 560px) {
+  .pomodoro-backdrop {
+    padding: 12px;
+  }
+
+  .pomodoro-header,
+  .pomodoro-content {
+    padding: 16px;
+  }
+
+  .pomodoro-ring {
+    width: 200px;
+    height: 200px;
+  }
+
+  .pomodoro-clock-face {
+    width: 176px;
+    height: 176px;
+  }
+
+  .pomodoro-clock-face strong {
+    font-size: 2.3rem;
+  }
+}

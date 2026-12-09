@@ -1,0 +1,181 @@
+.whatsapp-automator-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(3 6 11 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.whatsapp-automator-panel {
+  width: min(720px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: #10151e;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.whatsapp-automator-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.whatsapp-automator-header h2 {
+  margin: 5px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.whatsapp-automator-header p,
+.whatsapp-automator-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.whatsapp-automator-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.whatsapp-automator-tabs button,
+.whatsapp-automator-secondary {
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.whatsapp-automator-tabs button[aria-pressed="true"] {
+  background: rgb(117 105 255 / 13%);
+  color: var(--text-primary);
+}
+
+.whatsapp-automator-content {
+  display: grid;
+  gap: 12px;
+}
+
+.whatsapp-automator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.whatsapp-automator-content > label,
+.whatsapp-automator-grid label,
+.whatsapp-automator-preview label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+.whatsapp-automator-content input,
+.whatsapp-automator-content select,
+.whatsapp-automator-content textarea,
+.whatsapp-automator-preview textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #0d121a;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.whatsapp-automator-content textarea,
+.whatsapp-automator-preview textarea {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.whatsapp-automator-content select {
+  color-scheme: dark;
+}
+
+.whatsapp-automator-preview {
+  display: grid;
+  gap: 11px;
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.whatsapp-automator-preview textarea {
+  min-height: 145px;
+}
+
+.whatsapp-automator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.whatsapp-automator-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.whatsapp-automator-error,
+.whatsapp-automator-status {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.whatsapp-automator-error {
+  color: #ff9a9a;
+}
+
+.whatsapp-automator-status {
+  color: #9de3c0;
+}
+
+.whatsapp-automator-note {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 560px) {
+  .whatsapp-automator-backdrop {
+    padding: 10px;
+  }
+
+  .whatsapp-automator-panel {
+    max-height: 94vh;
+    padding: 17px;
+  }
+
+  .whatsapp-automator-grid {
+    grid-template-columns: 1fr;
+  }
+}

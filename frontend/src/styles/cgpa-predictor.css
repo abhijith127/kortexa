@@ -1,0 +1,308 @@
+.cgpa-predictor-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgb(4 7 11 / 78%);
+  backdrop-filter: blur(12px);
+}
+
+.cgpa-predictor-panel {
+  width: min(100%, 720px);
+  max-height: min(92vh, 820px);
+  overflow: auto;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(126 98 205 / 10%), transparent 28rem),
+    #111720;
+  box-shadow: 0 28px 100px rgb(0 0 0 / 58%);
+}
+
+.cgpa-predictor-header,
+.cgpa-semesters-heading,
+.cgpa-semester-labels,
+.cgpa-semester-row,
+.cgpa-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cgpa-predictor-header {
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.cgpa-predictor-header h2 {
+  margin: 6px 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  letter-spacing: -0.045em;
+}
+
+.cgpa-predictor-header p,
+.cgpa-semesters-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.cgpa-form {
+  display: grid;
+  gap: 17px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.cgpa-semesters-heading h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: -0.025em;
+}
+
+.cgpa-semesters-heading .quiet-button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.cgpa-semester-list {
+  display: grid;
+  gap: 8px;
+}
+
+.cgpa-semester-labels,
+.cgpa-semester-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.cgpa-semester-labels {
+  padding: 0 10px;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
+
+.cgpa-semester-labels span:last-child {
+  width: 58px;
+}
+
+.cgpa-semester-row {
+  gap: 8px;
+}
+
+.cgpa-semester-row label {
+  min-width: 0;
+}
+
+.cgpa-semester-row .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cgpa-semester-row input,
+.cgpa-target-fields input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  outline: 0;
+  background: #0c1118;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+}
+
+.cgpa-semester-row input:focus,
+.cgpa-target-fields input:focus {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgb(167 139 250 / 12%);
+}
+
+.cgpa-remove-semester {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+}
+
+.cgpa-remove-semester:hover:not(:disabled) {
+  border-color: rgb(248 113 113 / 35%);
+  color: #fca5a5;
+}
+
+.cgpa-empty-semesters {
+  margin: 0;
+  padding: 15px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.cgpa-target-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cgpa-target-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cgpa-target-fields label span {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.cgpa-form-footer {
+  align-items: center;
+  padding-top: 2px;
+}
+
+.cgpa-form-footer p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.cgpa-form-footer .attendance-save-button {
+  flex: 0 0 auto;
+}
+
+.cgpa-error {
+  margin: -5px 0 0;
+  color: #fca5a5;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.cgpa-result {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 13px;
+  margin-top: 15px;
+}
+
+.cgpa-result-current,
+.cgpa-result-target {
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  background: rgb(22 29 40 / 78%);
+}
+
+.cgpa-result-current {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+}
+
+.cgpa-result-current span,
+.cgpa-result-target span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.cgpa-result-current strong,
+.cgpa-result-target strong {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: -0.04em;
+}
+
+.cgpa-result-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cgpa-result-target > div {
+  display: grid;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.cgpa-result-target p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 620px) {
+  .cgpa-predictor-backdrop {
+    padding: 10px;
+  }
+
+  .cgpa-predictor-panel {
+    max-height: 96dvh;
+    padding: 17px 13px;
+    border-radius: 15px;
+  }
+
+  .cgpa-form {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .cgpa-semesters-heading {
+    align-items: flex-start;
+  }
+
+  .cgpa-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cgpa-form-footer .attendance-save-button {
+    width: 100%;
+  }
+
+  .cgpa-result {
+    grid-template-columns: 1fr;
+  }
+
+  .cgpa-result-current {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .cgpa-result-current strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

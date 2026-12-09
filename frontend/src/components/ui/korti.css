@@ -1,0 +1,603 @@
+.korti {
+  --korti-rim: #b7e9ff;
+  --korti-glass: #537bbf;
+  --korti-motion: 1;
+  --korti-tempo: 360ms;
+  --korti-material: linear-gradient(120deg, var(--korti-rim), var(--korti-glass) 39%, #152035 85%);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  background: none;
+  touch-action: none;
+  pointer-events: auto;
+  will-change: transform;
+}
+.korti:not(:disabled) { cursor: grab; transition: none; }
+.korti[data-pose="held"]:not(:disabled) { cursor: grabbing; }
+.korti[data-under-obstacle] { clip-path: inset(var(--korti-cover, 0px) 0 0 round 8px); }
+.korti:not(:disabled), .korti:not(:disabled):is(:focus-visible,:hover,:active) {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+.korti:focus-visible .korti-figure { filter: brightness(1.35); }
+.korti[data-phase="forge"] { --korti-rim: #97ecd1; --korti-glass: #65589f; }
+.korti[data-tint="1"] { --korti-rim: #e3b4ff; --korti-glass: #8051ad; }
+.korti[data-tint="2"] { --korti-rim: #9af6ce; --korti-glass: #397d70; }
+.korti[data-tint="3"] { --korti-rim: #ffdbab; --korti-glass: #9e625e; }
+.korti[data-phase="boot"] { z-index: 5000; pointer-events: none; }
+:root[data-motion-intensity="rich"] .korti { --korti-motion: 1.18; --korti-tempo: 310ms; }
+:root[data-motion-intensity="soft"] .korti, .korti[data-quiet="true"] { --korti-motion: .45; --korti-tempo: 470ms; }
+
+.korti :is(.korti-figure,.korti-figure span,.korti-shadow,.korti-trail,.korti-payload) {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.korti[data-under-obstacle] .korti-payload { visibility: hidden; }
+.korti-figure {
+  inset: 0;
+  transform-origin: 50% 98%;
+  transform: translate3d(0, var(--korti-bob, 0px), 0)
+    rotate(var(--korti-tilt, 0deg))
+    scaleX(calc(var(--korti-facing, 1) * (1 + .14 * var(--korti-impact, 0))))
+    scaleY(calc(var(--korti-duck, 1) * (1 - .18 * var(--korti-impact, 0))));
+}
+.korti-shadow {
+  left: 7px; right: 7px; bottom: 0; height: 4px; border-radius: 50%;
+  background: radial-gradient(ellipse, #03060abf, transparent 75%);
+  opacity: var(--korti-shadow-opacity, 0);
+  transform: translate3d(0,var(--korti-shadow-drop, 0px),0) scaleX(calc(1 + .6 * max(0, var(--korti-impact, 0))));
+}
+.korti :is(.korti-head,.korti-neck,.korti-torso,.korti-pelvis,.korti-upper-arm,.korti-forearm,.korti-hand,.korti-thigh,.korti-shin,.korti-foot) {
+  background: var(--korti-material);
+  box-shadow: inset .5px .5px .6px #eff9ff56, inset -.5px -.5px .8px #0a102480;
+}
+.korti :is(.korti-head,.korti-neck,.korti-torso,.korti-pelvis,.korti-arm) { translate: var(--korti-sway, 0px) 0; }
+.korti-head {
+  z-index: 3; left: 12.5px; top: 1px; width: 11px; height: 13px;
+  border-radius: 48% 48% 46% 46% / 40% 40% 60% 60%;
+  transform-origin: 50% 85%;
+  transform: rotate(var(--korti-head-angle, 0deg));
+}
+.korti-visor {
+  inset: 4px 1.25px auto; height: 3.5px; border-radius: 50% / 45%;
+  background: linear-gradient(145deg,#96bee089,#172944df);
+  box-shadow: inset 0 .5px #d4edff80;
+}
+.korti-eyes {
+  inset: 0 1px; display: flex; align-items: center; justify-content: space-around;
+  transform: translate3d(var(--korti-gaze-x, 0px),var(--korti-gaze-y, 0px),0);
+}
+.korti-eyes i { width: 1.1px; height: 1.5px; border-radius: 50%; background: #effcff; box-shadow: 0 0 2px var(--korti-rim); transition: scale 55ms ease-out; }
+.korti-nose { left: 5px; top: 7.5px; width: 1px; height: 1.8px; border-radius: 70%; background: #d7eeff82; }
+.korti-mouth { left: 4px; bottom: 2px; width: 3px; height: 1px; border-bottom: .5px solid #edf5ffb0; border-radius: 50%; }
+.korti-neck { left: 15.75px; top: 11.5px; width: 4.5px; height: 7px; border-radius: 4px; }
+.korti-torso {
+  z-index: 2; top: 16px; left: 10.5px; width: 15px; height: 19px;
+  border-radius: 46% 46% 37% 37% / 21% 21% 67% 67%;
+  background: radial-gradient(ellipse at 50% 44%,#a4eaff53,transparent 59%), var(--korti-material);
+  transform-origin: 50% 90%;
+}
+.korti-core { inset: 5px 4.5px 7px; border-radius: 50%; background: #a9eaff30; box-shadow: inset 0 0 0 .6px #c3edf880, 0 0 5px #9bdcff58; }
+.korti[data-bank] .korti-core { outline: 1px solid #a4f5d580; outline-offset: 1px; }
+.korti:is([data-pose="zero"],[data-pose="gate"],[data-pose="scan"],[data-pose="prism"]) .korti-core::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1px solid var(--korti-rim);
+  animation: korti-burst .65s ease-out both;
+}
+.korti-pelvis { z-index: 1; left: 12px; top: 31px; width: 12px; height: 9px; border-radius: 35% 35% 46% 46%; }
+
+.korti :is(.korti-arm,.korti-leg,.korti-elbow,.korti-knee) { transform-origin: 50% 2px; transition: transform 150ms cubic-bezier(.22,1,.36,1); }
+.korti-arm { z-index: 1; top: 17px; width: 4.2px; height: 24px; transform: rotate(var(--shoulder, 0deg)); }
+.korti-arm.left { left: 9px; --shoulder: 10deg; --elbow: -9deg; --swing: 1; }
+.korti-arm.right { right: 9px; --shoulder: -10deg; --elbow: 9deg; --swing: -1; }
+.korti-upper-arm,.korti-forearm { inset: 0 0 auto; height: 11px; border-radius: 50% 50% 43% 43% / 23% 23% 20% 20%; }
+.korti-elbow { top: 9px; left: .35px; width: 3.5px; height: 15px; transform: rotate(var(--elbow, 0deg)); }
+.korti-forearm { height: 10px; border-radius: 50% 50% 47% 47% / 22% 22% 30% 30%; }
+.korti-hand { top: 8.5px; left: -.15px; width: 3.8px; height: 5.5px; border-radius: 42% 42% 54% 54%; }
+.korti-hand::after { content:""; position:absolute; left:-.65px; top:1.3px; width:1.45px; height:2.5px; border-radius:50%; background:var(--korti-material); }
+.korti-arm.right .korti-hand::after { left: auto; right: -.65px; }
+
+.korti-leg { top: 35px; width: 5px; height: 28px; transform: rotate(var(--hip, 0deg)); }
+.korti-leg.left { left: 12.5px; --hip: 4deg; --swing: 1; }
+.korti-leg.right { right: 12.5px; --hip: -4deg; --swing: -1; }
+.korti-thigh,.korti-shin { inset: 0 0 auto; height: 15px; border-radius: 46% 46% 42% 42% / 17% 17% 21% 21%; }
+.korti-knee { top: 12.5px; left: .45px; width: 4.1px; height: 15.5px; transform: rotate(var(--knee, 0deg)); }
+.korti-shin { height: 13.5px; border-radius: 45% 45% 48% 48% / 20% 20% 31% 31%; }
+.korti-foot { left: -1px; top: 11.5px; width: 6.5px; height: 4px; border-radius: 58% 44% 40% 45%; }
+.korti-leg.right .korti-foot { left: auto; right: -1px; }
+
+.korti[data-walking] :is(.korti-leg,.korti-arm,.korti-knee,.korti-elbow) { transition: none; }
+.korti[data-walking] .korti-leg.left, .korti[data-walking] .korti-arm.right { --step-angle: var(--korti-step); }
+.korti[data-walking] .korti-leg.right, .korti[data-walking] .korti-arm.left { --step-angle: calc(-1 * var(--korti-step)); }
+.korti[data-walking] .korti-leg { --hip: var(--step-angle); }
+.korti[data-walking] .korti-arm { --shoulder: var(--step-angle); --elbow: calc(12deg + var(--korti-elbow-flex) * var(--swing)); }
+.korti[data-walking] .korti-leg.left { --knee: calc(-1 * var(--korti-knee-left)); }
+.korti[data-walking] .korti-leg.right { --knee: calc(-1 * var(--korti-knee-right)); }
+.korti[data-walking] .korti-torso { transform: rotate(4deg); }
+.korti[data-pose="held"] :is(.korti-leg,.korti-arm,.korti-knee,.korti-elbow) { transition: none; }
+.korti[data-pose="held"] .korti-arm { --shoulder: calc(var(--korti-lag) + var(--swing) * (13deg + var(--korti-lift))); --elbow: calc(var(--korti-lag) * .6); }
+.korti[data-pose="held"] .korti-leg { --hip: calc(var(--korti-lag) * .7 + var(--swing) * 7deg); --knee: calc(var(--korti-lag) * .4 - 10deg - var(--korti-lift) * .65); }
+.korti[data-pose="airborne"] .korti-arm { --shoulder: calc(var(--swing) * 27deg); --elbow: -15deg; }
+.korti[data-pose="airborne"] .korti-leg { --hip: calc(var(--swing) * 12deg); --knee: -16deg; }
+.korti[data-pose="land-heavy"] .korti-leg, .korti[data-under-obstacle] .korti-leg {
+  --hip: calc(40deg * var(--swing));
+  --knee: calc(-68deg * var(--swing));
+}
+.korti[data-pose="land-heavy"] .korti-arm { --shoulder: calc(53deg * var(--swing)); --elbow: calc(-22deg * var(--swing)); }
+.korti[data-pose="land-heavy"] .korti-torso { transform: rotate(12deg); }
+.korti[data-pose="land-light"] .korti-leg { --knee: calc(-19deg * var(--swing)); }
+.korti[data-pose="idle"] .korti-torso { animation: korti-breathe 3.4s ease-in-out infinite; }
+.korti[data-pose="thinking"] .korti-arm.right { --shoulder: -105deg; --elbow: -48deg; }
+.korti[data-pose="thinking"] .korti-head { rotate: 10deg; }
+.korti[data-pose="streaming"] .korti-arm.right { --shoulder: -82deg; animation: korti-present var(--korti-tempo) ease-in-out 2 alternate; }
+.korti[data-pose="streaming"] .korti-head { animation: korti-nod var(--korti-tempo) ease-in-out 2 alternate; }
+.korti:is([data-pose="error"],[data-pose="alert"]) .korti-arm.right { --shoulder: -145deg; --elbow: -70deg; animation: korti-scratch var(--korti-tempo) ease-in-out 2 alternate; }
+.korti:is([data-pose="error"],[data-pose="alert"]) .korti-torso { animation: korti-stumble .4s ease-out; }
+.korti[data-pose="typing"] .korti-arm { --shoulder: calc(34deg * var(--swing) * var(--korti-motion)); }
+.korti[data-pose="typing"] .korti-elbow { animation: korti-tap var(--korti-tempo) ease-in-out infinite alternate; }
+.korti[data-pose="typing"] .korti-arm.right .korti-elbow { animation-direction: alternate-reverse; }
+.korti:is([data-pose="brand"],[data-pose="zero"],[data-pose="perk"],[data-pose="success"],[data-pose="win"]) .korti-arm.right,
+.korti:is([data-pose="zero"],[data-pose="success"],[data-pose="win"]) .korti-arm.left { --shoulder: calc(var(--swing) * 118deg * var(--korti-motion)); }
+.korti:is([data-pose="brand"],[data-pose="zero"],[data-pose="perk"],[data-pose="success"],[data-pose="win"]) .korti-arm.right .korti-elbow,
+.korti:is([data-pose="zero"],[data-pose="success"],[data-pose="win"]) .korti-arm.left .korti-elbow { animation: korti-wave var(--korti-tempo) ease-in-out 2 alternate; }
+.korti:is([data-pose="toolkit"],[data-pose="slicer"],[data-pose="scan"],[data-pose="layouts"]) .korti-arm.right { --shoulder: calc(-77deg * var(--korti-motion)); --elbow: 23deg; }
+.korti:is([data-pose="slicer"],[data-pose="scan"]) .korti-hand::before {
+  content: ""; position: absolute; inset: 65% auto auto 45%; width: 1.5px; height: 10px; border-radius: 8px;
+  background: linear-gradient(#baffe6,transparent); transform-origin: top; animation: korti-laser .55s ease-out both;
+}
+.korti:is([data-pose="alert"],[data-pose="error"],[data-offline]) .korti-mouth { transform: rotate(180deg); }
+.korti[data-personality="Hype"] .korti-core { box-shadow: 0 0 8px var(--korti-rim); }
+.korti[data-personality="Focus"] .korti-eyes i { height: 1px; }
+.korti-trail { inset: 14px -6px 10px -13px; border-radius: 50%; opacity: 0; background: linear-gradient(90deg,transparent,#a9d6ff51,transparent); }
+.korti[data-pose="leap"] .korti-trail { animation: korti-burst .9s ease-out; }
+.korti-payload { right: 0; top: -11px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; padding: 3px 5px; background: #172a40; color: #e4f3ff; font-size: .6rem; }
+@keyframes korti-breathe { 50% { scale: 1.035 1.045; } }
+@keyframes korti-present { to { rotate: calc(-20deg * var(--korti-motion)); } }
+@keyframes korti-nod { to { rotate: calc(9deg * var(--korti-motion)); } }
+@keyframes korti-scratch { to { rotate: calc(11deg * var(--korti-motion)); } }
+@keyframes korti-stumble { 38% { rotate: calc(-14deg * var(--korti-motion)); } 70% { rotate: calc(5deg * var(--korti-motion)); } }
+@keyframes korti-wave { from { transform: rotate(calc(19deg * var(--swing) * var(--korti-motion))); } to { transform: rotate(calc(66deg * var(--swing) * var(--korti-motion))); } }
+@keyframes korti-tap { from { transform: rotate(calc(24deg * var(--swing) * var(--korti-motion))); } to { transform: rotate(calc(50deg * var(--swing) * var(--korti-motion))); } }
+@keyframes korti-burst { from { opacity: .8; transform: scale(.9); } to { opacity: 0; transform: scale(1.4); } }
+@keyframes korti-laser { from { opacity: 0; transform: scaleY(.1); } 30% { opacity: .86; } to { opacity: 0; transform: scaleY(1); } }
+:root.reduce-motion .korti *, :root.reduce-motion .korti *::after, :root.reduce-motion .korti *::before { animation: none !important; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .korti *, .korti *::after, .korti *::before { animation: none !important; transition: none; }
+}
+.korti-deck { position:fixed; z-index:95; width:min(358px,calc(100vw - 16px)); max-height:min(570px,max(120px,calc(100dvh - 92px))); overflow:auto; display:grid; gap:8px; padding:12px; color:#eef4ff; border:1px solid #d6e7ff30; border-radius:22px; background:#202940ee; backdrop-filter:blur(22px); box-shadow:0 12px 35px #070d20a0; font-size:.75rem; }
+.korti-deck header,.korti-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }.korti-deck header { justify-content:space-between; }
+.korti-deck button { padding:4px 8px; border-radius:999px; border:1px solid #bfd5ff38; color:inherit; background:#9db6ef19; }.korti-deck textarea,.korti-deck input { min-width:0; border-radius:12px; border:1px solid #bfd5ff38; background:#0f1628; color:inherit; padding:6px; }
+.korti-deck p { margin:0; }
+
+/* Landing particles are fixed to the point of impact, independent of the rig. */
+.korti-dust {
+  position: fixed;
+  z-index: 89;
+  pointer-events: none;
+}
+.korti-dust i {
+  position: absolute;
+  width: 6px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 28%, #d6efff99, #7eabcb60 42%, #5b688000 76%);
+  animation: korti-dust-out var(--dust-duration) cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes korti-dust-out {
+  from { opacity: .7; transform: translate3d(var(--dust-start),0,0) scale(.55); }
+  to { opacity: 0; transform: translate3d(var(--dust-x),var(--dust-y),0) scale(2.6); }
+}
+
+.korti :is(.korti-chair,.korti-mug,.korti-slate,.korti-sleep-wisps) {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.korti-chair {
+  left: 4px;
+  bottom: 0;
+  width: 28px;
+  height: 32px;
+  border: 1px solid #a4c8eb59;
+  border-radius: 10px 10px 5px 5px;
+  background: linear-gradient(140deg,#b8dbff42,#33496b26 49%,#557a9e38);
+  box-shadow: inset 0 1px 5px #cde9ff47, 0 1px 3px #0a1429;
+  opacity: 0;
+  transform: translate3d(0,4px,0) scale(.94);
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(.22,1,.36,1);
+}
+.korti-chair::before {
+  content: "";
+  position: absolute;
+  inset: auto 1px 8px;
+  height: 6px;
+  border-radius: 6px;
+  border: 1px solid #a4c8eb4d;
+  background: linear-gradient(#799cc55c,#2437506e);
+}
+.korti-chair::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: 0;
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: #acc9e78c;
+  box-shadow: 17px 0 #acc9e78c;
+}
+.korti[data-seated] .korti-chair { opacity: 1; transform: none; }
+.korti-figure { transition: translate 220ms cubic-bezier(.22,1,.36,1), rotate 220ms cubic-bezier(.22,1,.36,1); }
+.korti[data-seated] .korti-figure { translate: -3px 6px; rotate: -8deg; }
+.korti[data-seated] :is(.korti-arm,.korti-leg,.korti-elbow,.korti-knee) { transition-duration: 220ms; }
+.korti[data-seated] .korti-leg { --hip: calc(75deg * var(--swing)); --knee: calc(-80deg * var(--swing)); }
+.korti:is([data-pose="chair-sip"],[data-pose="chair-read"]) .korti-arm { --shoulder: calc(-29deg * var(--swing)); --elbow: calc(-72deg * var(--swing)); }
+.korti[data-pose="chair-sip"] .korti-arm.right { animation: korti-sip 7s ease-in-out infinite; }
+.korti[data-pose="chair-rest"] .korti-foot { animation: korti-ankle .9s ease-in-out infinite alternate; }
+.korti-mug,.korti-slate { z-index: 4; opacity: 0; }
+.korti-mug {
+  left: 18px;
+  top: 30px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #ddf4ff96;
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(140deg,#e0f8f3a3,#70bdcd54);
+}
+.korti-mug::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: -6px;
+  width: 3px;
+  height: 6px;
+  border-left: 1px solid #d4f3ff96;
+  border-radius: 50%;
+  animation: korti-steam 1.6s ease-out infinite;
+}
+.korti-slate {
+  top: 35px;
+  left: 13px;
+  width: 9px;
+  height: 6px;
+  border-radius: 2px;
+  border: 1px solid #adf6ffad;
+  background: #2097b27d;
+  box-shadow: 0 0 5px #90ecfa97;
+  transform: rotate(-17deg);
+}
+.korti[data-pose="chair-sip"] .korti-mug { opacity: 1; animation: korti-drink 7s ease-in-out infinite; }
+.korti[data-pose="chair-read"] .korti-slate { opacity: 1; }
+.korti[data-pose="chair-read"] .korti-head { rotate: 12deg; }
+.korti[data-pose="chair-nap"] .korti-head { rotate: -24deg; }
+.korti[data-idle-rest][data-pose="idle"] .korti-arm {
+  animation: korti-shoulder-roll 5.6s ease-in-out infinite;
+}
+.korti:is([data-pose="chair-nap"],[data-pose="morning-sleep"]) .korti-eyes i { height: .5px; animation: none; opacity: .68; }
+.korti:is([data-pose="chair-nap"],[data-pose="morning-sleep"]) .korti-torso { animation: korti-breathe 3.8s ease-in-out infinite; }
+.korti[data-pose="morning-sleep"] .korti-figure { translate: 0 13px; rotate: 17deg; scale: 1 .79; }
+.korti[data-pose="morning-sleep"] .korti-leg { --hip: calc(66deg * var(--swing)); --knee: calc(-83deg * var(--swing)); }
+.korti[data-pose="morning-sleep"] .korti-arm { --shoulder: calc(-29deg * var(--swing)); --elbow: calc(40deg * var(--swing)); }
+.korti-sleep-wisps {
+  top: 8px;
+  left: 23px;
+  display: none;
+  gap: 2px;
+  color: #b1dbf2;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.korti:is([data-pose="chair-nap"],[data-pose="morning-sleep"]) .korti-sleep-wisps { display: flex; }
+.korti-sleep-wisps i { font-style: normal; animation: korti-steam 2.7s ease-out infinite; }
+.korti-sleep-wisps i:nth-child(2) { animation-delay: .35s; }
+.korti-sleep-wisps i:nth-child(3) { animation-delay: .7s; }
+.korti[data-pose="morning-wake"] .korti-figure { animation: korti-uncurl 1.4s cubic-bezier(.22,1,.36,1) both; }
+.korti[data-pose="morning-wake"] .korti-arm { animation: korti-yawn 1.4s ease-in-out both; }
+.korti[data-pose="morning-wake"] .korti-head { animation: korti-head-shake 1.4s ease-in-out both; }
+
+.korti[data-pose="tired-recovery"] .korti-figure { animation: korti-tired-body 3.2s ease-in-out both; }
+.korti[data-pose="tired-recovery"] .korti-torso { animation: korti-breathe .67s ease-in-out 4; }
+.korti[data-pose="tired-recovery"] .korti-leg { animation: korti-tired-hips 3.2s ease-in-out both; }
+.korti[data-pose="tired-recovery"] .korti-knee { animation: korti-tired-knees 3.2s ease-in-out both; }
+.korti[data-pose="tired-recovery"] .korti-arm { animation: korti-tired-arms 3.2s ease-in-out both; }
+.korti[data-pose="tired-recovery"] .korti-elbow { animation: korti-tired-elbows 3.2s ease-in-out both; }
+.korti[data-pose="tired-recovery"] .korti-arm.right { animation-name: korti-tired-eye; }
+
+@keyframes korti-steam { from { opacity: 0; transform: translate3d(0,2px,0); } 30% { opacity: .8; } to { opacity: 0; transform: translate3d(4px,-11px,0); } }
+@keyframes korti-ankle { to { rotate: 12deg; } }
+@keyframes korti-sip { 25%,44% { rotate: -52deg; } 70%,100% { rotate: 0deg; } }
+@keyframes korti-drink { 25%,44% { transform: translate3d(-2px,-12px,0); } 70%,100% { transform: none; } }
+@keyframes korti-uncurl { from { translate: 0 13px; scale: 1 .79; } 58%,100% { translate: 0 0; scale: 1; } }
+@keyframes korti-yawn { 38%,66% { rotate: calc(var(--swing) * 154deg * var(--korti-motion)); } 100% { rotate: 0deg; } }
+@keyframes korti-head-shake { 30% { rotate: -9deg; } 61% { rotate: 10deg; } 74% { rotate: -7deg; } 100% { rotate: 0deg; } }
+@keyframes korti-shoulder-roll { 0%, 67%, 87%, 100% { rotate: 0deg; } 76% { rotate: calc(var(--swing) * 12deg); } }
+@keyframes korti-tired-body {
+  0% { translate: 0 3px; rotate: 7deg; }
+  15%,53% { translate: 0 9px; rotate: 15deg; scale: 1 .88; }
+  73% { translate: 0 4px; rotate: 7deg; }
+  90% { rotate: -5deg; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes korti-tired-hips { 10%,55% { rotate: calc(var(--swing) * 41deg); } 100% { rotate: 0deg; } }
+@keyframes korti-tired-knees { 10%,55% { rotate: calc(var(--swing) * -55deg); } 100% { rotate: 0deg; } }
+@keyframes korti-tired-arms {
+  8%,22% { rotate: calc(var(--swing) * -31deg); }
+  15%,30% { rotate: calc(var(--swing) * -21deg); }
+  39%,52% { rotate: calc(var(--swing) * 11deg); }
+  46% { rotate: calc(var(--swing) * 25deg); }
+  88% { rotate: calc(var(--swing) * 82deg); }
+  100% { rotate: 0deg; }
+}
+@keyframes korti-tired-eye {
+  8%,22% { rotate: 31deg; }
+  15%,30% { rotate: 22deg; }
+  39%,52% { rotate: -12deg; }
+  46% { rotate: -23deg; }
+  66%,75% { rotate: -144deg; }
+  70% { rotate: -124deg; }
+  88% { rotate: -82deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes korti-tired-elbows {
+  8%,22% { rotate: calc(var(--swing) * 28deg); }
+  15%,30% { rotate: calc(var(--swing) * 41deg); }
+  41%,52% { rotate: calc(var(--swing) * -10deg); }
+  72% { rotate: calc(var(--swing) * 30deg); }
+  100% { rotate: 0deg; }
+}
+:root.reduce-motion .korti-dust { display: none; }
+.korti[data-still] :is(.korti-figure,.korti-chair,.korti-arm,.korti-leg,.korti-elbow,.korti-knee) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .korti-dust { display: none; } }
+
+/* Articulated joints, expression, and breathing. */
+.korti-head-pivot { inset: 0; z-index: 3; transform-origin: 50% 14px; transform: rotate(var(--korti-neck-angle, 0deg)); }
+.korti-hair {
+  inset: -.5px -.2px auto;
+  height: 5px;
+  border-radius: 65% 55% 32% 28%;
+  background: linear-gradient(155deg,#daf2ff92,#466f9e 38%,#172744 88%);
+  box-shadow: inset 0 .7px #d8fdff8a;
+}
+.korti-eyebrows { inset: -.6px .8px auto; display: flex; justify-content: space-around; }
+.korti-eyebrows i { width: 1.7px; height: .5px; border-radius: 60%; background: #eef9ffae; }
+.korti[data-blink] .korti-eyes i { scale: 1 .14; }
+.korti:is([data-pose="tired-recovery"],[data-pose="night-eyes"],[data-pose="chair-yawn"]):not([data-blink]) .korti-eyes i { scale: 1 .53; }
+.korti:is([data-pose="success"],[data-pose="success-clap"],[data-pose="greet-wave"],[data-pose="high-five"]) .korti-eyes i {
+  width: 1.9px;
+  height: 1.25px;
+  border: .45px solid #effcff;
+  border-bottom: 0;
+  border-radius: 70% 70% 0 0;
+  background: none;
+}
+.korti:is([data-pose="success-clap"],[data-pose="greet-wave"]) .korti-mouth { border-bottom-color: #f4feff; scale: 1.2; }
+.korti-chest {
+  inset: 1px 1px 3px;
+  border-radius: inherit;
+  transform-origin: 50% 82%;
+  background: radial-gradient(ellipse at 50% 48%,#9ddfff33,transparent 70%);
+  animation: korti-breathe 2.8s ease-in-out infinite;
+}
+.korti-chest .korti-core { inset: 4px 3.5px 4px; }
+.korti-pelvis { rotate: var(--korti-hip-shift, 0deg); }
+.korti[data-idle-rest]:not([data-walking]):not([data-under-obstacle]) .korti-leg.left { --knee: max(0deg, calc(var(--korti-hip-shift) * -2.1)); }
+.korti[data-idle-rest]:not([data-walking]):not([data-under-obstacle]) .korti-leg.right { --knee: min(0deg, calc(var(--korti-hip-shift) * -2.1)); }
+.korti-wrist { inset: 0; transform-origin: 50% 9px; rotate: var(--wrist, 0deg); }
+.korti-ankle { inset: 0; transform-origin: 50% 12px; rotate: var(--ankle, 0deg); }
+.korti[data-walking] .korti-knee { --ankle: calc(var(--korti-ankle-roll) * var(--swing)); }
+.korti:is([data-pose="greet-wave"],[data-pose="high-five"],[data-pose="high-five-ready"],[data-pose="cursor-reach"]) .korti-hand {
+  height: 6px;
+  border-radius: 35% 55% 38% 38%;
+  background: repeating-linear-gradient(90deg,transparent 0 .8px,#142a4b75 .8px 1.2px) top / 100% 2px no-repeat, var(--korti-material);
+}
+.korti:is([data-pose="success"],[data-pose="win"]) .korti-hand { height: 4px; border-radius: 49%; }
+.korti:is([data-pose="chair-sip"],[data-pose="morning-coffee"],[data-pose="midday-notes"],[data-pose="chair-read"],[data-pose="error"],[data-care]) .korti-hand {
+  height: 4.7px;
+  border-radius: 60% 42% 52% 36%;
+  --wrist: 12deg;
+}
+.korti:is([data-pose="chair-rest"],[data-pose="wall-lean"],[data-pose="night-nap"]) .korti-leg.right .korti-ankle {
+  translate: -2px 0;
+  rotate: -16deg;
+}
+
+/* Circadian routines and idle fidgets. */
+.korti[data-circadian="night"] .korti-core { opacity: .65; }
+.korti[data-pose="morning-coffee"] .korti-mug { opacity: 1; animation: korti-drink 4.1s ease-in-out both; }
+.korti[data-pose="morning-coffee"] .korti-arm.right { --shoulder: -35deg; --elbow: -59deg; animation: korti-sip 4.1s ease-in-out both; }
+.korti[data-pose="morning-warmup"] .korti-head { animation: korti-head-shake 2.1s ease-in-out both; }
+.korti[data-pose="morning-warmup"] .korti-arm { animation: korti-shoulder-roll 1.3s ease-in-out 2; }
+.korti[data-pose="midday-notes"] .korti-arm.left { --shoulder: -42deg; --elbow: -37deg; }
+.korti[data-pose="midday-notes"] .korti-arm.right { --shoulder: 31deg; --elbow: 42deg; --wrist: 22deg; }
+.korti[data-pose="midday-notes"] .korti-wrist { animation: korti-write .48s ease-in-out infinite alternate; }
+.korti[data-pose="midday-notes"] .korti-head { animation: korti-nod 2.8s ease-in-out infinite alternate; }
+.korti[data-pose="chair-snack"] .korti-arm.right { --shoulder: -62deg; --elbow: -38deg; animation: korti-sip 2.4s ease-in-out infinite; }
+.korti[data-pose="chair-yawn"] .korti-arm { animation: korti-yawn 3s ease-in-out infinite; }
+.korti[data-pose="chair-yawn"] .korti-mouth { width: 2.5px; height: 2px; background: #1d2a41; }
+.korti-headphones {
+  inset: -1.5px -1.6px 3.5px;
+  border: .7px solid #a4e3ecc4;
+  border-bottom: 0;
+  border-radius: 58% 58% 12% 12%;
+  display: none;
+}
+.korti-headphones::before,.korti-headphones::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: #9ddff7;
+  box-shadow: 0 0 3px #8cddfdb8;
+}
+.korti-headphones::before { left: -1px; }
+.korti-headphones::after { right: -1px; }
+.korti:is([data-pose="evening-headphones"],[data-pose="evening-orb"],[data-pose="evening-glider"]) .korti-headphones { display: block; }
+.korti:is([data-pose="evening-headphones"],[data-pose="evening-orb"]) .korti-head { animation: korti-nod .53s ease-in-out infinite alternate; }
+.korti:is([data-pose="evening-orb"],[data-pose="evening-glider"],[data-pose="juggle"]) .korti-arm { --shoulder: calc(48deg * var(--swing)); --elbow: calc(-34deg * var(--swing)); }
+.korti[data-pose="juggle"] .korti-elbow { animation: korti-tap .6s ease-in-out infinite alternate; }
+.korti[data-pose="night-eyes"] .korti-arm.right { --shoulder: -139deg; --elbow: -53deg; animation: korti-scratch .73s ease-in-out 2 alternate; }
+.korti[data-pose="night-nap"] .korti-head { rotate: -24deg; }
+.korti[data-pose="night-nap"] .korti-eyes i { scale: 1 .22; }
+.korti[data-pose="night-nap"] .korti-sleep-wisps { display: flex; }
+.korti[data-pose="watch-check"] .korti-arm.left { --shoulder: -51deg; --elbow: -31deg; }
+.korti[data-pose="watch-check"] .korti-head { rotate: 15deg; }
+.korti[data-pose="watch-check"] .korti-leg.right .korti-ankle {
+  animation: korti-foot-tap .51s ease-in-out infinite;
+}
+.korti:is([data-pose="heel-spin"],[data-pose="greet-spin"]) .korti-figure { animation: korti-heel-spin .78s cubic-bezier(.22,1,.36,1) both; }
+.korti:is([data-pose="heel-balance"],[data-pose="heel-spin"]) .korti-leg.right { --hip: -22deg; --knee: -55deg; }
+.korti[data-pose="heel-balance"] .korti-arm { --shoulder: calc(var(--swing) * 82deg); }
+.korti[data-pose="heel-balance"] .korti-torso { animation: korti-shoulder-roll 2s ease-in-out infinite; --swing: 1; }
+.korti[data-pose="wall-lean"] .korti-figure { rotate: 11deg; }
+.korti[data-pose="wall-lean"] .korti-leg.right { --hip: 20deg; --knee: -9deg; }
+.korti:is([data-pose="cursor-curiosity"],[data-pose="peekaboo"]) .korti-arm.right { --shoulder: -127deg; --elbow: -61deg; }
+.korti[data-pose="cursor-curiosity"] .korti-head { rotate: -14deg; }
+.korti[data-pose="peekaboo"] .korti-head { animation: korti-head-shake .7s ease-out both; }
+.korti[data-pose="peekaboo"] .korti-figure { translate: 0 6px; scale: 1 .9; }
+.korti:is([data-pose="cursor-reach"],[data-pose="high-five-ready"],[data-pose="high-five"]) .korti-arm.right {
+  --shoulder: -140deg; --elbow: 9deg; --wrist: -16deg;
+}
+
+/* Workspace and touch reactions. */
+.korti[data-pose="composer-focus"] .korti-head { rotate: -6deg; }
+.korti[data-pose="typing"] .korti-elbow { animation-duration: 180ms; }
+.korti[data-pose="typing"] .korti-wrist { animation: korti-write 160ms ease-in-out infinite alternate; }
+.korti[data-pose="thinking"] .korti-arm.left { --shoulder: 26deg; --elbow: -56deg; }
+.korti[data-pose="streaming"] .korti-wrist { animation: korti-snap .28s ease-out both; }
+.korti:is([data-pose="success"],[data-pose="win"]) .korti-arm.right { --shoulder: -165deg; --elbow: -14deg; }
+.korti[data-pose="success-clap"] .korti-arm { --shoulder: calc(var(--swing) * -43deg); --elbow: calc(var(--swing) * -37deg); }
+.korti[data-pose="success-clap"] .korti-wrist { animation: korti-clap .34s ease-in-out 2; }
+.korti:is([data-pose="error"],[data-pose="alert"]) .korti-arm.left { --shoulder: -60deg; --elbow: -38deg; animation: korti-facepalm .8s ease-in-out both; }
+.korti[data-pose="flinch"] .korti-figure { rotate: -9deg; translate: 0 3px; scale: .95 .88; transition: none; }
+.korti[data-pose="greet-wave"] .korti-arm.right { --shoulder: -126deg; --elbow: -21deg; }
+.korti[data-pose="greet-wave"] .korti-wrist { animation: korti-clap .28s ease-in-out 3; }
+.korti[data-pose="greet-bow"] .korti-figure { animation: korti-bow .85s cubic-bezier(.22,1,.36,1) both; }
+.korti[data-pose="dust-off"] .korti-arm { --shoulder: calc(var(--swing) * -23deg); --elbow: calc(var(--swing) * -21deg); animation: korti-brush .22s ease-in-out 3; }
+.korti[data-pose="dust-off"] .korti-figure { animation: korti-bow .6s cubic-bezier(.22,1,.36,1) both; }
+.korti[data-care] .korti-arm.right { --shoulder: -93deg; --elbow: -16deg; }
+.korti[data-care] .korti-torso { animation: korti-care-stretch 1.5s ease-in-out both; }
+
+/* Glass tools and toys cannot become hit targets. */
+.korti-props,.korti-props i { position: absolute; pointer-events: none; }
+.korti-props { inset: 0; z-index: 4; }
+.korti-props i { display: none; box-sizing: border-box; }
+.korti:is([data-pose="typing"]) .korti-keyboard,
+.korti[data-pose="midday-notes"] .korti-clipboard,
+.korti[data-pose="chair-snack"] .korti-apple,
+.korti[data-pose="evening-glider"] .korti-glider,
+.korti[data-pose="evening-orb"] .korti-orb.first,
+.korti[data-pose="juggle"] .korti-orb,
+.korti[data-pose="watch-check"] :is(.korti-wristwatch,.korti-sigh),
+.korti[data-pose="night-nap"] .korti-blanket,
+.korti:is([data-pose="error"],[data-pose="alert"]) .korti-wrench,
+.korti:is([data-pose="streaming"],[data-pose="high-five"]) .korti-spark,
+.korti[data-care] .korti-water { display: block; }
+.korti-keyboard {
+  left: 7px; top: 33px; width: 23px; height: 7px;
+  border: 1px solid #a5ebff9c; border-radius: 3px;
+  background: repeating-linear-gradient(90deg,#9bdffa85 0 1px,#1e496d5c 1px 3px), linear-gradient(#a8dbff57,#344a7a);
+  box-shadow: 0 1px 6px #95bfff6b;
+  transform: skewX(-19deg) rotateX(30deg);
+}
+.korti-clipboard {
+  left: 12px; top: 28px; width: 11px; height: 13px;
+  border-radius: 2px; border: .75px solid #bae6fcad;
+  background: repeating-linear-gradient(#c1edff4d 0 .6px,transparent .6px 2.9px), #345c7ed6;
+  box-shadow: 0 0 4px #86dffa78;
+  transform: rotate(-12deg);
+}
+.korti-apple {
+  left: 22px; top: 29px; width: 5px; height: 5px; border-radius: 60% 50% 52% 52%;
+  background: radial-gradient(circle at 30% 25%,#ffd4d3,#ef7381 58%,#864864);
+  animation: korti-drink 2.4s ease-in-out infinite;
+}
+.korti-apple::before { content: ""; position: absolute; left: 2px; top: -1px; width: 3px; height: 1.5px; border-radius: 80%; background: #a7ecca; }
+.korti-glider {
+  left: 22px; top: 36px; width: 12px; height: 7px; clip-path: polygon(0 12%,100% 48%,14% 100%,31% 55%);
+  background: linear-gradient(170deg,#d2f8ff,#619cdf 53%,#adbdff); animation: korti-glide 2.2s cubic-bezier(.25,.45,.36,1) infinite;
+}
+.korti-orb {
+  left: 21px; top: 35px; width: 5px; height: 5px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 27%,#effcff,#8edbfb 35%,#5851ba);
+  box-shadow: 0 0 5px #9aaaffae; animation: korti-orb-bounce .82s ease-in-out infinite;
+}
+.korti[data-pose="juggle"] .korti-orb { animation: korti-juggle 1.1s ease-in-out infinite; }
+.korti[data-pose="juggle"] .korti-orb.second { animation-delay: -.55s; background: radial-gradient(circle at 30% 27%,#fcf5ff,#d3a7ff 35%,#5e559a); }
+.korti-wristwatch { left: 13px; top: 28px; width: 3.5px; height: 4px; border: 1px solid #c0def9; border-radius: 50%; background: #59649b; }
+.korti-sigh { left: 25px; top: 12px; width: 5px; height: 3px; border-radius: 50%; background: #bfe3ff80; animation: korti-steam 2s ease-out 2; }
+.korti-blanket {
+  left: 8px; bottom: 4px; width: 23px; height: 24px; border: 1px solid #adcfff5e; border-radius: 7px;
+  background: linear-gradient(140deg,#a8b6fd62,#485693a8 70%,#2534539d); transform: rotate(-7deg);
+  box-shadow: -3px -7px 0 -3px #9eb6e44f;
+}
+.korti-wrench {
+  left: 24px; top: 27px; width: 8px; height: 3px; border-radius: 4px;
+  background: linear-gradient(#c8f3ff,#5494c1); transform: rotate(-43deg); animation: korti-prop-in .9s ease-out both;
+}
+.korti-wrench::after {
+  content: ""; position: absolute; right: -1px; top: -1.3px; width: 5px; height: 5px; border-radius: 50%;
+  border: 1.4px solid #bcecff; border-right-color: transparent;
+}
+.korti-water {
+  left: 28px; top: 20px; width: 7px; height: 10px; border: 1px solid #d8f7ff; border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(transparent 28%,#93effc96 34%,#4d9bd9b0);
+  box-shadow: 0 0 5px #8ee8f4a6;
+}
+.korti-spark {
+  left: 25px; top: 8px; width: 7px; height: 7px;
+  background: #fff0b8; clip-path: polygon(50% 0,61% 33%,100% 50%,61% 61%,50% 100%,38% 61%,0 50%,38% 33%);
+  animation: korti-prop-in .45s ease-out both;
+}
+
+@keyframes korti-foot-tap { 35% { rotate: -17deg; } 54% { rotate: 5deg; } }
+@keyframes korti-heel-spin { to { rotate: 360deg; } }
+@keyframes korti-write { to { rotate: 15deg; } }
+@keyframes korti-snap { 40% { rotate: -29deg; } 75% { rotate: 8deg; } }
+@keyframes korti-clap { 45% { rotate: -20deg; } 85% { rotate: 14deg; } }
+@keyframes korti-bow { 43% { rotate: 21deg; scale: 1 .91; } }
+@keyframes korti-facepalm { 25%,48% { rotate: -62deg; } 85% { rotate: 7deg; } }
+@keyframes korti-brush { 50% { rotate: calc(var(--swing) * -32deg); } }
+@keyframes korti-care-stretch { 40% { rotate: -13deg; scale: 1 1.1; } }
+@keyframes korti-glide { 0%,14% { opacity: 0; } 26% { opacity: 1; } 92%,100% { transform: translate3d(58px,21px,0) rotate(8deg); opacity: 0; } }
+@keyframes korti-orb-bounce { 48% { transform: translate3d(8px,24px,0) scale(1.15,.8); } }
+@keyframes korti-juggle { 0%,100% { transform: translate3d(-13px,0,0); } 45% { transform: translate3d(8px,-24px,0); } 75% { transform: translate3d(13px,0,0); } }
+@keyframes korti-prop-in { from { opacity: 0; scale: .5; } 32% { opacity: 1; scale: 1; } }
+.korti[data-still] :is(.korti-orb,.korti-glider,.korti-sigh,.korti-spark,.korti-sleep-wisps) { display: none; }
+
+/* The hip line rests on the rim while the lower legs move independently. */
+.korti:is([data-pose="ledge-sit"],[data-pose="ledge-peek"],[data-pose="ledge-breeze"]) .korti-figure {
+  translate: 0 22px;
+}
+.korti:is([data-pose="ledge-sit"],[data-pose="ledge-peek"],[data-pose="ledge-breeze"]) .korti-leg {
+  --hip: calc(var(--swing) * 73deg);
+  --knee: calc(var(--swing) * -73deg);
+}
+.korti:is([data-pose="ledge-sit"],[data-pose="ledge-peek"],[data-pose="ledge-breeze"]) .korti-knee {
+  animation: korti-ledge-swing 2.7s ease-in-out infinite;
+}
+.korti:is([data-pose="ledge-sit"],[data-pose="ledge-peek"],[data-pose="ledge-breeze"]) .korti-leg.right .korti-knee { animation-delay: -1.35s; }
+.korti:is([data-pose="ledge-sit"],[data-pose="ledge-peek"],[data-pose="ledge-breeze"]) :is(.korti-payload,.korti-shadow) { visibility: hidden; }
+.korti[data-pose="ledge-peek"] .korti-torso { rotate: 13deg; }
+.korti[data-pose="ledge-peek"] .korti-head { rotate: 16deg; }
+.korti[data-pose="ledge-breeze"] .korti-torso { rotate: -11deg; }
+.korti[data-pose="ledge-breeze"] .korti-arm.left { --shoulder: 26deg; --elbow: -22deg; }
+.korti[data-pose="ledge-breeze"] .korti-eyes i { scale: 1 .48; }
+.korti:is([data-pose="ledge-climb"],[data-pose="rim-exit-hop"]) { pointer-events: none; }
+.korti[data-pose="ledge-climb"] .korti-arm { --shoulder: calc(var(--swing) * 129deg); --elbow: calc(var(--swing) * -32deg); }
+.korti[data-pose="ledge-climb"] .korti-knee { animation: korti-ledge-swing .57s ease-in-out infinite alternate; }
+.korti[data-pose="rim-exit-hop"] .korti-knee { --knee: -42deg; }
+.korti[data-pose="army-crawl"] .korti-figure { scale: 1 .62; }
+.korti[data-pose="army-crawl"] .korti-arm { --shoulder: calc(var(--step-angle) * 1.55); }
+
+@keyframes korti-ledge-swing {
+  0%,100% { rotate: calc(-19deg * var(--korti-motion)); }
+  50% { rotate: calc(19deg * var(--korti-motion)); }
+}

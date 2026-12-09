@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kortexa is your personal thinking space to learn, plan, create, and make progress." />
+  <meta name="theme-color" content="#0A0B12" />
+  <title>Kortexa — Agent workspace</title>
+  <link rel="icon" href="/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          colors: {
+            'kortexa-indigo': '#6366f1',
+            'kortexa-green': '#10b981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+    html, body { background: #0A0B12; color: #F5F6FA; }
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

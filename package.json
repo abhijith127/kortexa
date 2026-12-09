@@ -1,0 +1,30 @@
+{
+  "name": "kortexa",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "edge-api",
+    "math-ocr-service"
+  ],
+  "scripts": {
+    "dev:edge": "cd edge-api && pnpm dev",
+    "dev:web": "cd frontend && pnpm dev",
+    "dev:ocr": "pnpm --dir math-ocr-service dev",
+    "build:edge": "cd edge-api && pnpm build",
+    "build:web": "cd frontend && pnpm build",
+    "typecheck": "cd edge-api && pnpm typecheck && cd ../frontend && pnpm typecheck",
+    "smoke:live": "python3 scripts/smoke-live.py",
+    "start:all": "concurrently \"pnpm dev:edge\" \"pnpm dev:web\" \"pnpm dev:ocr\"",
+    "db:push": "npx drizzle-kit push",
+    "db:migrate:local": "pnpm --dir edge-api db:migrate:local",
+    "dev:bridge": "tsx watch local-bridge/src/server.ts"
+  },
+  "devDependencies": {
+    "@hono/node-server": "1.19.19",
+    "concurrently": "^8.2.0",
+    "drizzle-kit": "^0.20.0",
+    "hono": "4.13.23",
+    "tsx": "^4.23.15",
+    "vitest": "^2.1.9"
+  }
+}

@@ -1,0 +1,207 @@
+.explainer-video-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(3 6 11 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.explainer-video-panel {
+  width: min(820px, 100%);
+  max-height: min(90vh, 960px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: #10151e;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.explainer-video-header,
+.explainer-video-scenes-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.explainer-video-header h2 {
+  margin: 5px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.explainer-video-header p,
+.explainer-video-scenes-heading span,
+.explainer-video-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.explainer-video-content {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.explainer-video-section,
+.explainer-video-scenes {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.explainer-video-section > label,
+.explainer-video-fields label,
+.explainer-video-scene label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+.explainer-video-section input,
+.explainer-video-section select,
+.explainer-video-section textarea,
+.explainer-video-scene textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #0d121a;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.explainer-video-section textarea,
+.explainer-video-scene textarea {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.explainer-video-section select {
+  color-scheme: dark;
+}
+
+.explainer-video-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.explainer-video-scenes-heading {
+  align-items: center;
+}
+
+.explainer-video-scenes-heading h3 {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+.explainer-video-scene {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgb(8 12 18 / 50%);
+}
+
+.explainer-video-scene h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.explainer-video-scene h4 span,
+.explainer-video-scene h4 small {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.explainer-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.explainer-video-secondary {
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.explainer-video-captions {
+  overflow: auto;
+  max-height: 260px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: #090d13;
+  color: var(--text-secondary);
+  font: 0.68rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+}
+
+.explainer-video-error,
+.explainer-video-status {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.explainer-video-error {
+  color: #ff9a9a;
+}
+
+.explainer-video-status {
+  color: #9de3c0;
+}
+
+.explainer-video-note {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 620px) {
+  .explainer-video-backdrop {
+    padding: 10px;
+  }
+
+  .explainer-video-panel {
+    max-height: 94vh;
+    padding: 17px;
+  }
+
+  .explainer-video-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .explainer-video-scene h4 {
+    flex-wrap: wrap;
+  }
+}

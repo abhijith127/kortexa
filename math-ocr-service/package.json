@@ -1,0 +1,11 @@
+{
+  "name": "math-ocr-service",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "./scripts/setup.sh",
+    "dev": "./scripts/dev.sh",
+    "start": "./scripts/start.sh"
+  }
+}

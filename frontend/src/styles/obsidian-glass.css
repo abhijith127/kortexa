@@ -1,0 +1,255 @@
+/* Shared surfaces for the workspace, tools, and dialogs. */
+:root {
+  --obsidian-radius: 20px;
+  --obsidian-radius-panel: 24px;
+  --obsidian-edge: rgb(238 242 255 / 11%);
+  --obsidian-surface: linear-gradient(145deg, rgb(28 30 47 / 90%), rgb(10 13 23 / 94%) 72%);
+  --obsidian-raised: linear-gradient(150deg, rgb(38 38 57 / 94%), rgb(13 17 28 / 96%) 75%);
+  --obsidian-highlight: inset 0 1px 0 rgb(246 249 255 / 8%);
+  --obsidian-text: #f1f3ff;
+  --obsidian-muted: #bfc7dc;
+}
+
+.workspace-shell .workspace-topbar {
+  height: auto;
+  min-height: 56px;
+  margin: 8px 10px 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--obsidian-edge);
+  border-radius: var(--obsidian-radius);
+  background: var(--obsidian-surface);
+  box-shadow: var(--obsidian-highlight), 0 9px 24px #02040b55;
+  backdrop-filter: var(--glass-blur, blur(22px));
+  overflow: visible;
+}
+.workspace-shell .workspace-topbar :is(.topbar-center-zone,.topbar-right-zone) { border-left: 0; }
+.workspace-shell .workspace-sidebar { border-radius: 0 var(--obsidian-radius-panel) var(--obsidian-radius-panel) 0; }
+.workspace-shell .composer-dock { background: transparent; }
+.workspace-shell .workspace-content > .chat-layout {
+  margin: 4px 10px 0;
+  gap: 9px;
+}
+.workspace-shell .chat-layout > :is(.conversation-stage,.chat-layout-panel) {
+  border: 1px solid var(--obsidian-edge);
+  border-radius: var(--obsidian-radius);
+  background: var(--obsidian-surface);
+  box-shadow: var(--obsidian-highlight);
+}
+.workspace-shell .workspace-content > .edge-health, .forge > .edge-health {
+  margin: 4px 10px;
+  padding: 6px 11px;
+  border: 1px solid var(--obsidian-edge);
+  border-radius: 16px;
+  background: var(--obsidian-surface);
+  box-shadow: var(--obsidian-highlight);
+  backdrop-filter: blur(20px);
+  color: var(--obsidian-muted);
+}
+.edge-health .edge-health-label { color: var(--obsidian-text); }
+.edge-health .edge-health-refresh, .workspace-telemetry {
+  border: 1px solid var(--obsidian-edge);
+  border-radius: 999px;
+  background: var(--obsidian-raised);
+  color: var(--obsidian-text);
+  box-shadow: var(--obsidian-highlight);
+}
+.workspace-telemetry { padding: 4px 9px; }
+.workspace-shell .workspace-topbar :is(.quota-provider-pill,.router-pill-button) {
+  border: 1px solid var(--obsidian-edge);
+  border-radius: 999px;
+  background: var(--obsidian-raised);
+  box-shadow: var(--obsidian-highlight);
+  color: var(--obsidian-text);
+}
+
+body :is([role="dialog"],.modal-panel,.feature-hub-modal,.router-popover,.at-menu) {
+  border: 1px solid var(--obsidian-edge);
+  border-radius: var(--obsidian-radius-panel);
+  background: var(--obsidian-raised);
+  box-shadow: var(--obsidian-highlight), 0 22px 66px #05061089;
+  backdrop-filter: var(--glass-blur, blur(24px));
+}
+body :is(.feature-hub-overlay,.modal-backdrop) { background: #060711a8; backdrop-filter: blur(10px); }
+body .feature-hub-modal :is(.feature-hub-card,.hub-agent-template-card,.feature-hub-search-bar) {
+  border: 1px solid var(--obsidian-edge);
+  border-radius: var(--obsidian-radius);
+  background: var(--obsidian-surface);
+  box-shadow: var(--obsidian-highlight);
+}
+body .feature-hub-modal :is(.feature-hub-card,.hub-agent-template-card):is(:hover,:focus-visible,[data-triggered]) {
+  border-color: #adc6ff72;
+  background: var(--obsidian-raised);
+}
+body .feature-hub-modal :is(.card-text h4,.hub-agent-template-copy strong) { color: var(--obsidian-text); }
+body .feature-hub-modal :is(.card-text p,.hub-agent-template-copy small) { color: var(--obsidian-muted); }
+body .feature-hub-modal :is(.card-icon,.hub-agent-template-icon) { border-radius: 15px; }
+body .at-menu :is(button,.at-menu-glider) { border-radius: 14px; }
+body .at-menu button { color: var(--obsidian-text); }
+
+body :is([role="dialog"],.modal-panel) :is(input,textarea,select):not([type="range"],[type="file"]) {
+  border-radius: 14px;
+}
+body :is(.feature-hub-close,.command-center-button,.sidebar-toggle-btn) { border-radius: 999px; }
+body .router-popover { width: min(510px, calc(100vw - 28px)); }
+@media (max-width: 740px) {
+  body .router-popover { width: min(310px, calc(100vw - 28px)); }
+  body .router-popover .liquid-slider button { overflow-wrap: anywhere; padding-inline: 4px; }
+}
+.workspace-shell :is(.weekly-recap-card,.output-card,.output-study-card,.chat-layout-panel,.prompt-composer),
+.forge :is(.forge-viewport,.forge-dock,.forge-file-slot,.forge-terminal,.forge-sandbox) {
+  border-radius: var(--obsidian-radius);
+  background-color: #10121e;
+}
+.workspace-shell .composer-dock .prompt-composer.is-compact { border-radius: 999px; }
+.workspace-shell .forge { border-radius: var(--obsidian-radius-panel); }
+.workspace-shell .forge-design-c .forge-workspace { gap: 10px; padding: 10px; }
+.workspace-shell .forge-design-c .forge-viewport > .forge-files { border-radius: var(--obsidian-radius); }
+.workspace-shell .forge .forge-editor { border-radius: 14px; margin: 6px; width: calc(100% - 12px); }
+.workspace-shell .forge .forge-sandbox { margin: 6px; width: calc(100% - 12px); }
+.workspace-shell .forge .forge-composer { border-radius: 999px; }
+.workspace-shell .forge :is(.forge-diff section > div,.forge-fault,.forge-recovered) { border-radius: 16px; }
+
+body .liquid-slider {
+  border-color: var(--obsidian-edge);
+  border-radius: 999px;
+  background: linear-gradient(155deg,#24283bcc,#0d101be8 76%);
+  box-shadow: var(--obsidian-highlight);
+  backdrop-filter: var(--glass-blur, blur(22px));
+  padding: 3px;
+}
+body .liquid-slider .liquid-slider-thumb { inset-block: 3px; }
+body .liquid-slider .liquid-slider-thumb::before {
+  inset-inline: 3px;
+  background: linear-gradient(155deg,#526080,#293451 72%);
+  border-color: #c1d4ff52;
+  box-shadow: inset 0 1px #f0f6ff30, 0 2px 8px #0004;
+}
+body .liquid-slider button[role="radio"] {
+  background: transparent;
+  border-radius: 999px;
+  color: var(--obsidian-muted);
+  box-shadow: none;
+  transition: none;
+}
+body .liquid-slider button[role="radio"][aria-checked="true"] { color: #fff; }
+body .feature-hub-modal .feature-hub-header { border-bottom: 0; }
+body .feature-hub-modal > :is(.feature-hub-search-bar,.liquid-slider) {
+  width: auto;
+  margin: 0 16px 8px;
+}
+
+body .router-popover.model-selector-popover {
+  position: fixed;
+  z-index: 3100;
+  transform: none;
+  min-width: 0;
+  max-width: none;
+  overflow: auto;
+  padding: 6px;
+  animation: os-surface-in 160ms ease-out both;
+}
+.model-selector-popover .liquid-slider { width:100%; }
+.model-selector-popover .liquid-slider button { padding:6px 3px; overflow-wrap:anywhere; text-align:center; }
+.os-replay-button, .composer-at-trigger, .forge-preview-actions button {
+  padding: 6px 11px;
+  border: 1px solid var(--obsidian-edge);
+  border-radius: 999px;
+  background: var(--obsidian-raised);
+  color: var(--obsidian-text);
+  box-shadow: var(--obsidian-highlight);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+.os-replay-button { margin-left:auto; flex-shrink:0; }
+.workspace-shell.is-studio-view .workspace-topbar { display:flex; flex-wrap:wrap; }
+.forge-preview-actions { display:flex; justify-content:flex-end; padding:7px 9px 0; }
+.workspace-shell .prompt-input-wrapper .prompt-input {
+  border-radius: 21px;
+  padding: 9px 12px;
+}
+.workspace-shell .forge-composer {
+  border-radius: 999px;
+  background: var(--obsidian-surface);
+  box-shadow: var(--obsidian-highlight);
+}
+.workspace-shell .workspace-content > :is(.chat-layout,.forge) { animation: os-surface-in 220ms cubic-bezier(.22,1,.36,1) both; }
+.workspace-shell .chat-layout > :is(.conversation-stage,.chat-layout-panel) { background: linear-gradient(145deg,#171b2bc9,#0d101bc4); }
+@keyframes os-surface-in { from { transform:translate3d(0,5px,0); opacity:.68; } }
+:root.reduce-motion .workspace-shell .workspace-content > :is(.chat-layout,.forge),
+:root.reduce-motion .model-selector-popover { animation:none; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell .workspace-content > :is(.chat-layout,.forge),.model-selector-popover { animation:none; }
+}
+
+.history-pin-btn { border:0; border-radius:999px; color:#d5d9f1; background:#a5b5f019; }
+.app-bridge-status { display:flex; align-items:center; gap:7px; padding:6px 9px; border:1px solid var(--obsidian-edge); border-radius:999px; font-size:.7rem; color:var(--obsidian-muted); }
+.app-bridge-status i { width:6px; height:6px; border-radius:50%; background:#a9afc2; }
+.app-bridge-status i[data-online="true"] { background:#82e6ba; }
+body .action-gate-backdrop { z-index:3500; }
+body .action-gate-panel { width:min(100% - 28px,520px); padding:22px; color:var(--obsidian-text); }
+.action-gate-panel dd { margin:0 0 12px; overflow-wrap:anywhere; color:var(--obsidian-text); }
+.action-gate-panel dt { color:var(--obsidian-muted); font-size:.76rem; }
+.action-gate-panel footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.action-gate-panel button,.forge-view-toolbar > button { padding:7px 11px; border:1px solid var(--obsidian-edge); border-radius:999px; color:var(--obsidian-text); background:var(--obsidian-raised); }
+.action-gate-panel button:focus-visible { outline:2px solid #a3d5ff; outline-offset:3px; }
+.forge-mount-status { margin:4px 12px; padding:8px 13px; border:1px solid var(--obsidian-edge); border-radius:16px; color:var(--obsidian-muted); }
+.forge-dock-output { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; font:.7rem ui-monospace,monospace; }
+.workspace-shell .chat-layout-notch > .conversation-stage { background:linear-gradient(152deg,#191a3ac4,#0b0d1cc4); }
+.workspace-shell .chat-layout-split > :is(.conversation-stage,.chat-layout-panel) {
+  background:linear-gradient(#91dcfa10 1px,transparent 1px),linear-gradient(90deg,#91dcfa10 1px,transparent 1px),linear-gradient(150deg,#182c3bd9,#0b1522e8);
+  background-size:24px 24px,24px 24px,auto; border-color:#74d7f14a;
+}
+.workspace-shell .chat-layout-cockpit > :is(.conversation-stage,.chat-layout-panel) {
+  background:linear-gradient(140deg,#142b29cd,#141425ec 65%,#2c2041db); border-color:#8ee3b84a;
+}
+
+/* Mindspace shares light across the status, conversation, and composer regions. */
+.workspace-shell:not(.is-studio-view) .workspace-content {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 30%, #252b4a52, transparent 70%);
+}
+.workspace-shell:not(.is-studio-view) .workspace-content > .edge-health,
+.workspace-shell .chat-layout > .conversation-stage,
+.workspace-shell .chat-layout :is(.welcome-panel,.weekly-recap-card) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.workspace-shell:not(.is-studio-view) .workspace-content > .edge-health:not(.action-notice) {
+  width: min(100% - 20px, 860px);
+  align-self: center;
+}
+.workspace-shell .conversation-stage.is-welcome {
+  display: grid;
+  justify-items: center;
+}
+.workspace-shell .welcome-panel { margin-inline: auto; }
+.workspace-shell .welcome-panel :is(.welcome-title,.welcome-subtitle) {
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+.workspace-shell .welcome-panel .weekly-recap-card:hover { box-shadow: none; }
+.workspace-shell .welcome-panel > .study-streak { width: fit-content; margin-inline: auto; }
+.workspace-shell .composer-dock .agent-template-bar { justify-content: safe center; }
+.workspace-shell .composer-dock .prompt-composer { margin-inline: auto; }
+
+.workspace-shell .welcome-panel :is(.brief-strip,.daily-brief) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.workspace-shell .chat-layout-notch { background: transparent; }
+.workspace-shell .starter-grid > button { border-radius: 22px; }
+.workspace-shell .starter-grid .starter-icon { border-radius: 15px; }
+.workspace-shell .forge-composer { max-width: 620px; margin-inline:auto; }
+.workspace-shell .forge-composer:focus-within { animation: os-surface-in 190ms cubic-bezier(.22,1,.36,1) both; }
+.workspace-shell .composer-dock .prompt-composer.is-expanded { width:min(100%,620px); border-radius:26px; }
+.forge-time-machine { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 14px; font-size:.75rem; }
+.forge-time-machine label { display:flex; align-items:center; gap:7px; }
+.forge-time-machine button { border:1px solid var(--obsidian-edge); border-radius:999px; color:inherit; background:var(--obsidian-raised); padding:4px 9px; }
+:root.reduce-motion .workspace-shell .forge-composer:focus-within { animation:none; }
+@media(prefers-reduced-motion:reduce) { .workspace-shell .forge-composer:focus-within { animation:none; } }

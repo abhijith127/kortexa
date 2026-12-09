@@ -1,0 +1,62 @@
+.forge-pulse {
+  position: fixed;
+  z-index: 2147483647;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+.forge-pulse[data-visible] { opacity: 1; }
+.forge-pulse-shape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #f2e7ff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%,#f0eeffc9,#9caaff28 70%);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 0 13px 4px #c29dff65;
+  transform: translate3d(-50%,-50%,0) rotate(var(--pulse-angle, 0rad)) scaleX(calc(1 + var(--pulse-stretch, 0))) rotate(calc(-1 * var(--pulse-angle, 0rad)));
+  transition: border-color 140ms ease;
+}
+.forge-pulse[data-mode="code"] .forge-pulse-shape { width: 6px; height: 18px; border-radius: 4px; border-inline-color: transparent; box-shadow: none; }
+.forge-pulse[data-mode="interactive"] .forge-pulse-shape {
+  width: var(--pulse-width, 30px);
+  height: var(--pulse-height, 30px);
+  border-color: #c3dcf0b0;
+  border-radius: var(--pulse-radius, 16px);
+  box-shadow: 0 0 8px #98c8fa36;
+  transform: translate3d(-50%,-50%,0);
+  transition: none;
+}
+.forge-pulse .forge-pulse-shape { background: transparent; backdrop-filter: none; }
+.forge-pulse[data-mode="input"] .forge-pulse-shape { width: 13px; height: 13px; background: transparent; box-shadow: 0 0 10px #c29dff90; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) body[data-pulse-active],
+  :root:not(.reduce-motion) body[data-pulse-active] * { cursor: none !important; }
+}
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  .forge-pulse { display: none; }
+}
+:root.reduce-motion .forge-pulse { display: none; }
+
+.forge-pulse[data-precision][data-mode="canvas"] .forge-pulse-shape::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #8dedff65;
+  border-radius: 50%;
+}
+.pulse-click,.pulse-skill,.pulse-orbit { position: absolute; left: 0; top: 0; width: var(--pulse-width, 24px); height: var(--pulse-height, 24px); border: 1px solid #b8e6ff; border-radius: var(--pulse-radius, 16px); opacity: 0; pointer-events: none; }
+.pulse-skill { border-color: #6af0c9; box-shadow: 0 0 16px #5af3bb90; }
+.pulse-orbit { width: 24px; height: 24px; border-color: #9de7ff #c0a8ff45 transparent transparent; border-radius: 50%; opacity: .46; animation: pulse-orbit 1.15s linear infinite; }
+.forge-pulse:not([data-precision]) .pulse-orbit { opacity: .23; }
+@keyframes pulse-orbit { from { transform: translate3d(-50%,-50%,0) rotate(0deg); } to { transform: translate3d(-50%,-50%,0) rotate(360deg); } }
+
+.forge-pulse[data-mode="input"] .forge-pulse-shape { animation: pulse-input 1.7s ease-in-out infinite alternate; }
+@keyframes pulse-input { from { opacity:.55; } to { opacity:.95; } }
+
+.forge-pulse:not([data-mode="canvas"]) .pulse-orbit { display: none; }

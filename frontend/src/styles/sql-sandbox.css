@@ -1,0 +1,305 @@
+.sql-sandbox-loading {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(4 7 11 / 78%);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  backdrop-filter: blur(12px);
+}
+
+.sql-sandbox-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(4 7 11 / 78%);
+  backdrop-filter: blur(12px);
+}
+
+.sql-sandbox-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1120px);
+  max-height: min(94vh, 900px);
+  overflow: hidden;
+  padding: clamp(17px, 2.5vw, 26px);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(126 98 205 / 10%), transparent 28rem),
+    #111720;
+  box-shadow: 0 28px 100px rgb(0 0 0 / 58%);
+}
+
+.sql-sandbox-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+
+.sql-sandbox-header h2 {
+  margin: 6px 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  letter-spacing: -0.045em;
+}
+
+.sql-sandbox-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.sql-sandbox-workspace {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(170px, 0.75fr) minmax(0, 2fr);
+  gap: 13px;
+}
+
+.sql-sandbox-schema,
+.sql-sandbox-main {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.sql-sandbox-schema {
+  padding: 13px;
+}
+
+.sql-sandbox-schema-heading,
+.sql-sandbox-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sql-sandbox-text-button {
+  border: 0;
+  background: transparent;
+  color: #b8aaff;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.sql-sandbox-text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.sql-sandbox-table {
+  padding: 11px 0 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sql-sandbox-table:last-child {
+  border-bottom: 0;
+}
+
+.sql-sandbox-table h3 {
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+}
+
+.sql-sandbox-table ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.64rem;
+  list-style: none;
+}
+
+.sql-sandbox-main {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px;
+}
+
+.sql-sandbox-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.sql-sandbox-editor > label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.sql-sandbox-editor textarea {
+  width: 100%;
+  min-height: 170px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  outline: 0;
+  background: #0a0f15;
+  color: #d7dded;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.sql-sandbox-editor textarea:focus {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgb(167 139 250 / 12%);
+}
+
+.sql-sandbox-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sql-sandbox-editor-footer small,
+.sql-sandbox-result-table > small,
+.sql-sandbox-footer > span {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+}
+
+.sql-sandbox-error,
+.sql-sandbox-status {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.sql-sandbox-error {
+  color: #fca5a5;
+}
+
+.sql-sandbox-status {
+  color: #9de3c0;
+}
+
+.sql-sandbox-results {
+  display: grid;
+  gap: 9px;
+}
+
+.sql-sandbox-muted {
+  margin: 10px 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.sql-sandbox-result-table {
+  display: grid;
+  gap: 6px;
+}
+
+.sql-sandbox-result-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+}
+
+.sql-sandbox-result-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.68rem;
+}
+
+.sql-sandbox-result-scroll th,
+.sql-sandbox-result-scroll td {
+  max-width: 280px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.sql-sandbox-result-scroll th {
+  background: rgb(126 98 205 / 9%);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.sql-sandbox-result-scroll td {
+  color: var(--text-primary);
+  font-family: var(--font-mono, monospace);
+}
+
+.sql-sandbox-result-scroll tr:last-child td {
+  border-bottom: 0;
+}
+
+.sql-sandbox-result-table > small {
+  text-align: right;
+}
+
+.sql-sandbox-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 13px;
+}
+
+.sql-sandbox-footer .quiet-button {
+  min-height: 35px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+@media (max-width: 720px) {
+  .sql-sandbox-backdrop {
+    padding: 8px;
+  }
+
+  .sql-sandbox-panel {
+    max-height: 97dvh;
+    padding: 14px 11px;
+    border-radius: 15px;
+  }
+
+  .sql-sandbox-workspace {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .sql-sandbox-schema {
+    max-height: 150px;
+  }
+
+  .sql-sandbox-main {
+    overflow: visible;
+  }
+
+  .sql-sandbox-editor textarea {
+    min-height: 140px;
+  }
+
+  .sql-sandbox-footer {
+    align-items: flex-start;
+  }
+}

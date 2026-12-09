@@ -1,0 +1,58 @@
+.workspace-shell .workspace-topbar.compact-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 14px;
+  min-height: 48px;
+  padding: 6px 10px;
+}
+.topbar-primary,
+.topbar-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.topbar-secondary { justify-content: flex-end; }
+.topbar-primary .liquid-slider button { white-space: nowrap; }
+
+body .topbar-chip,
+body .topbar-drawer-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 0 10px;
+  border: 1px solid var(--obsidian-edge, #b9c8ef30);
+  border-radius: 999px;
+  background: linear-gradient(155deg, #a6b9ee18, #8299d30a);
+  box-shadow: inset 0 1px 0 #f5f8ff12;
+  color: #e7edff;
+  font: 600 .72rem/1.15 var(--font-family, system-ui);
+  white-space: nowrap;
+}
+body .topbar-chip:is(:hover,[aria-expanded="true"]),
+body .topbar-drawer-action:hover { background: #637bb33b; border-color: #9ab3ec68; }
+body .topbar-chip:focus-visible,
+body .topbar-drawer-action:focus-visible { outline: 2px solid #afd3ff; outline-offset: 2px; }
+body .topbar-popover {
+  position: fixed;
+  z-index: 3200;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid var(--obsidian-edge, #b9c8ef30);
+  border-radius: 20px;
+  background: var(--obsidian-raised, #151b2a);
+  backdrop-filter: var(--glass-blur, blur(22px));
+  box-shadow: inset 0 1px 0 #f5f8ff19, 0 20px 45px #02051093;
+  transform-origin: top center;
+  animation: compact-chip-reveal 195ms cubic-bezier(.22,1,.36,1) both;
+}
+.topbar-popover .liquid-slider { width: 100%; }
+.topbar-popover .liquid-slider button { overflow-wrap: anywhere; }
+.topbar-engine { display: grid; gap: 7px; }
+.topbar-engine .quota-provider-pill { width: 100%; border-radius: 999px; }
+.topbar-drawer-action { width: 100%; }
+@keyframes compact-chip-reveal {
+  from { opacity: 0; transform: translate3d(0,-4px,0) scale(.98); }
+}
+@media (max-width: 650px) { .topbar-secondary { justify-content: flex-start; } }
+:root.reduce-motion .topbar-popover { animation: none; }
+@media (prefers-reduced-motion: reduce) { .topbar-popover { animation: none; } }

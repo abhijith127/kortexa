@@ -1,0 +1,212 @@
+.gmail-automator-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(3 6 11 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.gmail-automator-panel {
+  width: min(760px, 100%);
+  max-height: min(90vh, 960px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: #10151e;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.gmail-automator-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.gmail-automator-header h2 {
+  margin: 5px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.gmail-automator-header p,
+.gmail-automator-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.gmail-automator-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gmail-automator-tabs button,
+.gmail-automator-secondary {
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.gmail-automator-tabs button[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  background: rgb(117 105 255 / 13%);
+  color: var(--text-primary);
+}
+
+.gmail-automator-content {
+  display: grid;
+  gap: 12px;
+}
+
+.gmail-automator-content > label,
+.gmail-automator-grid label,
+.gmail-automator-preview label,
+.gmail-automator-triage > label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+.gmail-automator-content input,
+.gmail-automator-content select,
+.gmail-automator-content textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #0d121a;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.gmail-automator-content textarea {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.gmail-automator-content select {
+  color-scheme: dark;
+}
+
+.gmail-automator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gmail-automator-preview,
+.gmail-automator-triage {
+  display: grid;
+  gap: 11px;
+  margin-top: 5px;
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.gmail-automator-preview > label textarea {
+  min-height: 180px;
+}
+
+.gmail-automator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gmail-automator-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.gmail-automator-triage h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+}
+
+.gmail-automator-triage dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.gmail-automator-triage dl div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.gmail-automator-triage dt {
+  color: var(--text-muted);
+}
+
+.gmail-automator-triage dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.gmail-automator-error,
+.gmail-automator-status {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.gmail-automator-error {
+  color: #ff9a9a;
+}
+
+.gmail-automator-status {
+  color: #9de3c0;
+}
+
+.gmail-automator-note {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 560px) {
+  .gmail-automator-backdrop {
+    padding: 10px;
+  }
+
+  .gmail-automator-panel {
+    max-height: 94vh;
+    padding: 17px;
+  }
+
+  .gmail-automator-grid {
+    grid-template-columns: 1fr;
+  }
+}

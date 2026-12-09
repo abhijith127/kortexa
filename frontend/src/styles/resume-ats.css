@@ -1,0 +1,167 @@
+.resume-ats-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgb(4 7 11 / 78%);
+  backdrop-filter: blur(12px);
+}
+
+.resume-ats-panel {
+  width: min(100%, 700px);
+  max-height: min(92vh, 840px);
+  overflow: auto;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(126 98 205 / 10%), transparent 28rem),
+    #111720;
+  box-shadow: 0 28px 100px rgb(0 0 0 / 58%);
+}
+
+.resume-ats-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.resume-ats-header h2 {
+  margin: 6px 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  letter-spacing: -0.045em;
+}
+
+.resume-ats-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.resume-ats-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.resume-ats-field {
+  display: grid;
+  gap: 7px;
+}
+
+.resume-ats-field > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.resume-ats-field > span small,
+.resume-ats-field > small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 400;
+}
+
+.resume-ats-field input,
+.resume-ats-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  outline: 0;
+  background: #0c1118;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.resume-ats-field input {
+  height: 40px;
+}
+
+.resume-ats-field textarea {
+  resize: vertical;
+}
+
+.resume-ats-field input:focus,
+.resume-ats-field textarea:focus {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgb(167 139 250 / 12%);
+}
+
+.resume-ats-field > small {
+  justify-self: end;
+}
+
+.resume-ats-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid rgb(245 188 101 / 17%);
+  border-radius: 10px;
+  background: rgb(245 188 101 / 5%);
+  color: #e7c78e;
+}
+
+.resume-ats-note span {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+}
+
+.resume-ats-note p {
+  margin: 0;
+  font-size: 0.69rem;
+  line-height: 1.5;
+}
+
+.resume-ats-error {
+  margin: -4px 0;
+  color: #fca5a5;
+  font-size: 0.74rem;
+}
+
+.resume-ats-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.resume-ats-actions .quiet-button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 620px) {
+  .resume-ats-backdrop {
+    padding: 10px;
+  }
+
+  .resume-ats-panel {
+    max-height: 96dvh;
+    padding: 17px 13px;
+    border-radius: 15px;
+  }
+
+  .resume-ats-form {
+    padding: 12px;
+  }
+}

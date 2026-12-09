@@ -1,0 +1,255 @@
+.reminders-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6vh 20px;
+  overflow-y: auto;
+  background: rgba(6, 6, 8, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+.reminders-panel {
+  width: min(100%, 760px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2xl);
+}
+
+.reminders-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.reminders-header h2,
+.reminders-header p,
+.reminders-note,
+.reminders-muted {
+  margin: 0;
+}
+
+.reminders-header h2 {
+  margin-top: 5px;
+  font-size: 1.15rem;
+}
+
+.reminders-header p,
+.reminders-note,
+.reminders-muted {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.reminders-header p {
+  margin-top: 6px;
+}
+
+.reminders-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.reminders-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.reminders-add-form h3,
+.reminders-list-heading h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.reminders-add-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.reminders-add-form input,
+.reminders-add-form textarea {
+  width: 100%;
+  padding: 9px 10px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.reminders-add-form textarea {
+  resize: vertical;
+}
+
+.reminders-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reminders-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reminders-list-heading h3 span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.reminders-secondary,
+.reminder-actions button {
+  padding: 8px 10px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.reminders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reminders-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.reminders-list li.due {
+  border-color: var(--accent, #635bff);
+}
+
+.reminders-list li.completed {
+  opacity: 0.65;
+}
+
+.reminders-list li.completed strong {
+  text-decoration: line-through;
+}
+
+.reminder-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reminder-copy strong {
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.reminder-copy time,
+.reminder-copy p {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+.reminder-copy p {
+  margin: 0;
+}
+
+.reminder-due-label,
+.reminder-complete-label {
+  color: var(--accent, #a5a0ff);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.reminder-complete-label {
+  color: var(--text-muted);
+}
+
+.reminder-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.reminders-due-banner {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+}
+
+.reminders-error,
+.reminders-status,
+.reminders-note {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.reminders-error {
+  color: var(--color-danger, #ff8585);
+}
+
+.reminders-error p {
+  margin: 0 0 8px;
+}
+
+.reminders-status {
+  color: var(--text-secondary);
+}
+
+.reminders-note {
+  padding-top: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 560px) {
+  .reminders-backdrop {
+    padding: 12px;
+  }
+
+  .reminders-header,
+  .reminders-content {
+    padding: 16px;
+  }
+
+  .reminders-list-heading,
+  .reminders-list li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

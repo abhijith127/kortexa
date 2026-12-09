@@ -1,0 +1,114 @@
+/**
+ * Kortexa Design Tokens - Flagship AI Workspace
+ * Inspired by Claude, Gemini, Copilot, and ChatGPT design systems
+ */
+
+/* Primary Color Scheme - Deep Obsidian Base */
+:root {
+  --surface-canvas: #060608;          /* Ultra-deep obsidian canvas */
+  --surface-panel: #0d0f14;           /* Dark matte panel */
+  --surface-raised: #151821;          /* Card background */
+  --surface-mono: #0a0c10;            /* Code blocks */
+  --surface-subtle: #1c202a;          /* Elevated backgrounds */
+
+  --border-subtle: rgba(255, 255, 255, 0.05);  /* Minimalist borders */
+  --border-strong: rgba(255, 255, 255, 0.10);  /* Refined separators */
+  --border-focus: rgba(129, 140, 248, 0.4);     /* Indigo focus ring */
+
+  /* Text Colors - High-contrast legibility */
+  --text-primary: #f1f5f9;            /* Crisp soft white */
+  --text-secondary: #94a3b8;          /* Slate gray */
+  --text-muted: #64748b;              /* Muted slate */
+  --text-caption: #475569;            /* Deep caption */
+
+  /* Obsidian Cyber Accent Palette */
+  --accent-primary: #818cf8;          /* Electric Indigo - Glow */
+  --accent-primary-hover: #a5b4fc;
+  --accent-primary-press: #6366f1;
+
+  --accent-success: #34d399;          /* Emerald Glow - Success */
+  --accent-success-hover: #6ee7b7;
+  --accent-success-press: #10b981;
+
+  --accent-warning: #fbbf24;          /* Amber Glow */
+  --accent-error: #f87171;            /* Soft Red Glow */
+
+  /* Interactive states */
+  --accent-interactive: #818cf8;
+  --accent-interactive-hover: #a5b4fc;
+  --accent-interactive-pressed: #6366f1;
+
+  /* Status states */
+  --state-ready: #34d399;
+  --state-thinking: #fbbf24;
+  --state-active: #818cf8;
+
+  /* Focus ring */
+  --focus-ring: #818cf8;
+  --focus-ring-width: 2px;
+
+  /* Spacing - consistent rhythm */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Border radius - rounded, friendly corners */
+  --radius-none: 0;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+  --radius-pill: 999px;
+
+  /* Shadows - subtle, depth without overpowering */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.05);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.04);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+
+  /* Timing/transitions */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-fast: 150ms;
+  --motion-normal: 220ms;
+  --motion-slow: 320ms;
+
+  /* Typography - editorial, comfortable reading */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-family-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Ubuntu Mono', monospace;
+  --font-weight-thin: 100;
+  --font-weight-extralight: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+}
+
+/* Focus-visible state */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

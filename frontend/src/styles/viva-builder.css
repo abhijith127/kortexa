@@ -1,0 +1,176 @@
+.viva-builder-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgb(4 7 11 / 78%);
+  backdrop-filter: blur(12px);
+}
+
+.viva-builder-panel {
+  width: min(100%, 660px);
+  max-height: min(92vh, 800px);
+  overflow: auto;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(126 98 205 / 10%), transparent 28rem),
+    #111720;
+  box-shadow: 0 28px 100px rgb(0 0 0 / 58%);
+}
+
+.viva-builder-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.viva-builder-header h2 {
+  margin: 6px 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  letter-spacing: -0.045em;
+}
+
+.viva-builder-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.viva-builder-form {
+  display: grid;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.viva-builder-field {
+  display: grid;
+  gap: 7px;
+}
+
+.viva-builder-field > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.viva-builder-field > span small,
+.viva-builder-field > small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 400;
+}
+
+.viva-builder-field input,
+.viva-builder-field textarea,
+.viva-builder-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  outline: 0;
+  background: #0c1118;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.viva-builder-field input,
+.viva-builder-field select {
+  height: 40px;
+}
+
+.viva-builder-field textarea {
+  resize: vertical;
+}
+
+.viva-builder-field input:focus,
+.viva-builder-field textarea:focus,
+.viva-builder-field select:focus {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgb(167 139 250 / 12%);
+}
+
+.viva-builder-options {
+  display: grid;
+  grid-template-columns: 1fr 0.72fr 0.9fr;
+  gap: 12px;
+}
+
+.viva-builder-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid rgb(245 188 101 / 17%);
+  border-radius: 10px;
+  background: rgb(245 188 101 / 5%);
+  color: #e7c78e;
+}
+
+.viva-builder-note span {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+}
+
+.viva-builder-note p {
+  margin: 0;
+  font-size: 0.69rem;
+  line-height: 1.5;
+}
+
+.viva-builder-error {
+  margin: -4px 0;
+  color: #fca5a5;
+  font-size: 0.74rem;
+}
+
+.viva-builder-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.viva-builder-actions .quiet-button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 620px) {
+  .viva-builder-backdrop {
+    padding: 10px;
+  }
+
+  .viva-builder-panel {
+    max-height: 96dvh;
+    padding: 17px 13px;
+    border-radius: 15px;
+  }
+
+  .viva-builder-form {
+    padding: 12px;
+  }
+
+  .viva-builder-options {
+    grid-template-columns: 1fr;
+  }
+}

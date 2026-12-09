@@ -1,0 +1,141 @@
+/**
+ * Kortexa Components Styles - Clean Flagship AI Workspace
+ */
+
+/* Feature Nav */
+.feature-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.feature-nav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all var(--motion-normal) var(--ease-standard);
+}
+
+.feature-nav-toggle:hover {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.feature-nav-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.feature-search {
+  width: 100%;
+  padding: 0.5rem var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  transition: all var(--motion-normal);
+}
+
+.feature-item:hover, .feature-item.selected {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.feature-icon {
+  font-size: 1rem;
+}
+
+/* Tokens Display */
+.tokens-display {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.token-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+}
+
+.token-text {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.token-bar {
+  width: 60px;
+  height: 4px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.token-progress-fill {
+  height: 100%;
+  background: var(--accent-primary);
+}
+
+.zero-token-pill, .byok-btn {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  transition: all var(--motion-normal);
+}
+
+.zero-token-pill {
+  background: color-mix(in srgb, var(--state-ready) 15%, var(--surface-raised));
+  color: var(--state-ready);
+}
+
+.byok-btn {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+
+.token-tooltip {
+  position: absolute;
+  top: 100%;
+  right: var(--space-6);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-mono);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-lg);
+  max-width: 200px;
+}

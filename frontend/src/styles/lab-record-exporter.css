@@ -1,0 +1,273 @@
+.lab-record-exporter-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(4 7 11 / 80%);
+  backdrop-filter: blur(12px);
+}
+
+.lab-record-exporter-panel {
+  width: min(1200px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: #111720;
+  box-shadow: 0 28px 100px rgb(0 0 0 / 58%);
+}
+
+.lab-record-exporter-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.lab-record-exporter-header h2 {
+  margin: 6px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+}
+
+.lab-record-exporter-header p,
+.lab-record-exporter-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.lab-record-exporter-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 0.8fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.lab-record-exporter-form {
+  display: grid;
+  gap: 11px;
+  max-height: 65vh;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.lab-record-exporter-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lab-record-exporter-meta label,
+.lab-record-exporter-field {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.lab-record-exporter-meta label:first-child {
+  grid-column: 1 / -1;
+}
+
+.lab-record-exporter-meta label span small {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.lab-record-exporter-meta input,
+.lab-record-exporter-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #0c1118;
+  color: var(--text-primary);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.lab-record-exporter-meta input {
+  min-height: 38px;
+}
+
+.lab-record-exporter-meta input[type="date"] {
+  color-scheme: dark;
+}
+
+.lab-record-exporter-field textarea {
+  resize: vertical;
+  font-weight: 400;
+}
+
+.lab-record-preview-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.lab-record-preview-wrap > h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.lab-record-preview {
+  min-height: 250px;
+  padding: 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: #f7f7f5;
+  color: #242424;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.lab-record-preview h1 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.lab-record-preview h2 {
+  margin: 18px 0 5px;
+  font-size: 0.95rem;
+}
+
+.lab-record-preview p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.lab-record-preview .lab-record-preview-meta {
+  color: #555;
+  font: 0.75rem/1.5 Arial, sans-serif;
+}
+
+.lab-record-exporter-error,
+.lab-record-exporter-status {
+  margin: 0;
+  font-size: 0.71rem;
+}
+
+.lab-record-exporter-error {
+  color: #fca5a5;
+}
+
+.lab-record-exporter-status {
+  color: #9de3c0;
+}
+
+.lab-record-exporter-actions {
+  position: sticky;
+  bottom: -14px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px 0 0;
+  background: #10151e;
+}
+
+.lab-record-exporter-actions .quiet-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+}
+
+.lab-record-exporter-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.67rem;
+}
+
+@media (max-width: 800px) {
+  .lab-record-exporter-backdrop {
+    padding: 10px;
+  }
+
+  .lab-record-exporter-panel {
+    max-height: 96vh;
+    padding: 16px;
+  }
+
+  .lab-record-exporter-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .lab-record-exporter-form {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .lab-record-exporter-backdrop,
+  .lab-record-exporter-backdrop * {
+    visibility: visible !important;
+  }
+
+  .lab-record-exporter-backdrop {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    background: white;
+  }
+
+  .lab-record-exporter-panel {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: white;
+    box-shadow: none;
+  }
+
+  .lab-record-exporter-header,
+  .lab-record-exporter-form,
+  .lab-record-exporter-note,
+  .lab-record-preview-wrap > h3 {
+    display: none !important;
+  }
+
+  .lab-record-exporter-layout {
+    display: block;
+  }
+
+  .lab-record-preview {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: white;
+  }
+
+  .lab-record-preview,
+  .lab-record-preview * {
+    color: #111 !important;
+  }
+}

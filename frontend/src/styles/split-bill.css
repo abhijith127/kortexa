@@ -1,0 +1,238 @@
+.split-bill-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(3 6 11 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.split-bill-panel {
+  width: min(760px, 100%);
+  max-height: min(90vh, 920px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: #10151e;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.split-bill-header,
+.split-bill-section-heading,
+.split-bill-expenses li,
+.split-bill-transfers li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.split-bill-header h2 {
+  margin: 5px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.split-bill-header p,
+.split-bill-section-heading span,
+.split-bill-section p,
+.split-bill-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.split-bill-content {
+  display: grid;
+  gap: 13px;
+  margin-top: 20px;
+}
+
+.split-bill-section {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgb(12 17 24 / 60%);
+}
+
+.split-bill-section h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+}
+
+.split-bill-add-person,
+.split-bill-expense-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.split-bill-add-person {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.split-bill-add-person input,
+.split-bill-expense-fields input,
+.split-bill-expense-fields select {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #0d121a;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.split-bill-expense-fields label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+.split-bill-expense-fields label:first-child {
+  grid-column: 1 / -1;
+}
+
+.split-bill-members,
+.split-bill-expenses,
+.split-bill-transfers {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-bill-members {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.split-bill-members li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 99px;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.split-bill-members button,
+.split-bill-expenses li > span:last-child button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.split-bill-share-list {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+}
+
+.split-bill-share-list legend {
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.split-bill-share-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.split-bill-share-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 0.7rem;
+}
+
+.split-bill-section-heading {
+  align-items: center;
+}
+
+.split-bill-expenses li,
+.split-bill-transfers li {
+  align-items: center;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+}
+
+.split-bill-expenses li > span:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.split-bill-expenses small {
+  color: var(--text-muted);
+  font-size: 0.64rem;
+}
+
+.split-bill-expenses li > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.split-bill-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.split-bill-balances span {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 4%);
+  color: var(--text-secondary);
+  font-size: 0.65rem;
+}
+
+.split-bill-error {
+  margin: 0;
+  color: #ff9a9a;
+  font-size: 0.72rem;
+}
+
+.split-bill-note {
+  padding-top: 5px;
+}
+
+@media (max-width: 560px) {
+  .split-bill-backdrop {
+    padding: 10px;
+  }
+
+  .split-bill-panel {
+    max-height: 94vh;
+    padding: 17px;
+  }
+
+  .split-bill-expense-fields {
+    grid-template-columns: 1fr;
+  }
+}
