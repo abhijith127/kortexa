@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { KortexaMark } from "../components/brand/KortexaMark";
 import { SignInCard } from "../components/AuthScreen";
 import { CursorLight } from "../components/agent/CursorLight";
@@ -6,7 +6,9 @@ import { useTypewriter } from "../components/agent/typewriter";
 import { ThemePicker } from "../components/ui/Glass";
 import { prefersStillness } from "../components/ui/glassMotion";
 import { PricingSection } from "../billing/Pricing";
+import { chapters, HeroComposer, Reveal, TokenStream, useScrollFlow, Words, type Phrase, type StreamHandle } from "./landingFlow";
 import "./landing.css";
+import "./landing-flow.css";
 
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: prefersStillness() ? "auto" : "smooth", block: "start" });
 const goSignIn = () => {
@@ -14,7 +16,14 @@ const goSignIn = () => {
   window.setTimeout(() => (document.querySelector("#lp-signin button") as HTMLButtonElement | null)?.focus({ preventScroll: true }), 350);
 };
 
-const flow = ["solve maths for free", "plan your exams", "fix your code", "research with sources", "make your decks", "remember everything"];
+const phrases: Phrase[] = [
+  { word: "solve maths for free", prompt: "∫ x² dx from 0 to 3", reply: "The answer is 9. Solved on the edge, so no AI tokens were used.", cost: "0 tokens", zero: true },
+  { word: "plan your exams", prompt: "Plan my week around 3 exams", reply: "Mon and Tue: DBMS. Wed: OS. Thu: networks. Friday is a revision slot, in 25-minute blocks.", cost: "≈ 600 tokens" },
+  { word: "fix your code", prompt: "Fix the error in my C code", reply: "Line 12: the pointer is never freed. I have a patch ready for you to review.", cost: "≈ 900 tokens" },
+  { word: "research with sources", prompt: "Compare SQL and NoSQL", reply: "SQL suits related data and transactions; NoSQL suits changing shapes and fast reads. Sources are listed below.", cost: "≈ 1.5k tokens" },
+  { word: "make your decks", prompt: "Make a deck on photosynthesis", reply: "Five slides: why plants make food, light reactions, the Calvin cycle, limits, and a quick quiz.", cost: "≈ 1.4k tokens" },
+  { word: "remember everything", prompt: "Continue where I left off", reply: "Your OS notes from yesterday are open, and your unsent draft is still in the box.", cost: "included" },
+];
 
 type Feature = { id: string; name: string; line: string; cost: string; zero?: boolean; prompt: string; answer: string[]; chips: string[] };
 const features: Feature[] = [
@@ -53,33 +62,13 @@ const tools: [string, string][] = [
   ["Gmail drafts", "connect"], ["Calendar", "connect"], ["WhatsApp drafts", "connect"], ["PDF tools", "connect"],
 ];
 
-function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined" || prefersStillness());
-  useEffect(() => {
-    if (seen || !ref.current) return;
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setSeen(true); observer.disconnect(); } }, { rootMargin: "0px 0px -8% 0px" });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [seen]);
-  return <div ref={ref} className={`lp-reveal ${className}`} data-in={seen || undefined} style={{ "--delay": `${delay}ms` } as CSSProperties}>{children}</div>;
-}
-
-function WordFlow() {
-  const [index, setIndex] = useState(0);
-  const [hold, setHold] = useState(false);
-  const still = prefersStillness();
-  useEffect(() => {
-    if (hold || still) return;
-    const timer = window.setTimeout(() => setIndex(value => (value + 1) % flow.length), 2600);
-    return () => window.clearTimeout(timer);
-  }, [index, hold, still]);
-  return <span className="lp-flow" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
+function WordFlow({ index, onPick, onHold }: { index: number; onPick: (i: number) => void; onHold: (hold: boolean) => void }) {
+  return <span className="lp-flow" onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={() => onHold(false)}>
     <span className="lp-flow-words" aria-live="off">
-      {flow.map((word, i) => <em key={word} data-active={i === index || undefined} aria-hidden={i !== index}>{word}</em>)}
+      {phrases.map((phrase, i) => <em key={phrase.word} data-active={i === index || undefined} aria-hidden={i !== index}>{phrase.word}</em>)}
     </span>
     <span className="lp-flow-dots" role="group" aria-label="Pick what Kortexa can do">
-      {flow.map((word, i) => <button key={word} type="button" aria-label={word} aria-pressed={i === index} onClick={() => setIndex(i)} />)}
+      {phrases.map((phrase, i) => <button key={phrase.word} type="button" aria-label={phrase.word} aria-pressed={i === index} onClick={() => onPick(i)} />)}
     </span>
   </span>;
 }
@@ -111,7 +100,7 @@ function Demo({ feature }: { feature: Feature }) {
 function Explorer({ active, onSelect, onUser }: { active: string; onSelect: (id: string) => void; onUser: () => void }) {
   const feature = features.find(item => item.id === active) ?? features[0];
   return <div className="lp-explorer">
-    <div className="lp-feature-list" role="tablist" aria-label="Kortexa features" aria-orientation="vertical">
+    <Reveal variant="left"><div className="lp-feature-list" role="tablist" aria-label="Kortexa features" aria-orientation="vertical">
       {features.map(item => <button key={item.id} type="button" role="tab" id={`lp-tab-${item.id}`} aria-selected={item.id === active} aria-controls="lp-panel"
         tabIndex={item.id === active ? 0 : -1}
         onKeyDown={event => {
@@ -126,12 +115,12 @@ function Explorer({ active, onSelect, onUser }: { active: string; onSelect: (id:
         onClick={() => { onUser(); onSelect(item.id); }}>
         <strong>{item.name}</strong><span>{item.line}</span>
       </button>)}
-    </div>
-    <div className="lp-panel" id="lp-panel" role="tabpanel" aria-labelledby={`lp-tab-${feature.id}`}>
+    </div></Reveal>
+    <Reveal variant="right" delay={120}><div className="lp-panel" id="lp-panel" role="tabpanel" aria-labelledby={`lp-tab-${feature.id}`}>
       <div className="lp-panel-bar"><i /><i /><i /><span>{feature.name}</span></div>
       <Demo key={feature.id} feature={feature} />
       <div className="lp-panel-chips">{feature.chips.map(chip => <span key={chip}>{chip}</span>)}</div>
-    </div>
+    </div></Reveal>
   </div>;
 }
 
@@ -139,7 +128,14 @@ export default function Landing({ initialError }: { initialError?: string }) {
   const [active, setActive] = useState(features[0].id);
   const [picked, setPicked] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [phrase, setPhrase] = useState(0);
+  const [hold, setHold] = useState(false);
   const still = prefersStillness();
+  const stream = useRef<StreamHandle>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const chapter = useScrollFlow(rail, bar);
   useEffect(() => {
     if (picked || still) return;
     const timer = window.setTimeout(() => setActive(id => features[(features.findIndex(item => item.id === id) + 1) % features.length].id), 9000);
@@ -148,6 +144,7 @@ export default function Landing({ initialError }: { initialError?: string }) {
   const links = useMemo(() => [["Features", "lp-features"], ["How it works", "lp-how"], ["Plans", "pricing"], ["Privacy", "lp-privacy"]] as const, []);
   const pick = (feature: string) => { setPicked(true); setActive(feature); go("lp-features"); };
   const nav = (id: string) => { setMenu(false); go(id); };
+  const next = useCallback(() => setPhrase(value => (value + 1) % phrases.length), []);
 
   return <div className="lp">
     <header className="lp-nav">
@@ -159,60 +156,73 @@ export default function Landing({ initialError }: { initialError?: string }) {
         <button type="button" className="lp-menu" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(value => !value)}><span /><span /></button>
         <button type="button" className="lp-pill-btn" onClick={goSignIn}>Sign in</button>
       </div>
+      <div className="lp-progress" aria-hidden="true"><div ref={bar} /></div>
     </header>
 
-    <section className="lp-hero" aria-labelledby="lp-title">
+    <nav className="lp-rail" ref={rail} aria-label="Page chapters">
+      <span className="lp-rail-line" aria-hidden="true"><i /></span>
+      {chapters.map(([label, id], i) => <button key={id} type="button" aria-current={i === chapter ? "step" : undefined} onClick={() => go(id)}><i aria-hidden="true" />{label}</button>)}
+    </nav>
+
+    <section className="lp-hero" id="lp-top" aria-labelledby="lp-title">
+      <TokenStream ref={stream} target={card} />
       <div className="lp-hero-copy">
-        <button type="button" className="lp-eyebrow" onClick={() => go("lp-privacy")}><i aria-hidden="true" />Private by design</button>
+        <button type="button" className="lp-eyebrow lp-in" style={{ "--d": "0ms" } as CSSProperties} onClick={() => go("lp-privacy")}><i aria-hidden="true" />Private by design</button>
         <CursorLight>
-          <h1 id="lp-title">Your study agent that can <WordFlow /></h1>
+          <h1 id="lp-title"><Words text="Your study agent that can" /> <WordFlow index={phrase} onPick={setPhrase} onHold={setHold} /></h1>
         </CursorLight>
-        <p className="lp-sub">Maths, attendance, CGPA and flashcards cost nothing. Everything else goes to the cheapest model that can answer it well.</p>
-        <div className="lp-cta">
+        <p className="lp-sub lp-in" style={{ "--d": "420ms" } as CSSProperties}>Maths, attendance, CGPA and flashcards cost nothing. Everything else goes to the cheapest model that can answer it well.</p>
+        <div className="lp-in" style={{ "--d": "560ms" } as CSSProperties} onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
+          <HeroComposer key={phrase} phrase={phrases[phrase]} stream={stream} hold={hold} onDone={next} />
+        </div>
+        <div className="lp-cta lp-in" style={{ "--d": "760ms" } as CSSProperties}>
           <button type="button" className="lp-primary" onClick={goSignIn}>Start free</button>
           <button type="button" className="lp-ghost" onClick={() => go("lp-features")}>See what's inside</button>
         </div>
-        <p className="lp-fine">Free forever · 10k AI tokens a day · Pro from ₹199</p>
+        <p className="lp-fine lp-in" style={{ "--d": "860ms" } as CSSProperties}>Free forever · 10k AI tokens a day · Pro from ₹199</p>
       </div>
-      <div className="lp-hero-card"><SignInCard initialError={initialError} /></div>
+      <div className="lp-hero-card lp-in lp-in-right" ref={card} style={{ "--d": "300ms" } as CSSProperties}><SignInCard initialError={initialError} /></div>
       <Ribbon onPick={pick} />
     </section>
 
     <section className="lp-section" id="lp-features" aria-labelledby="lp-features-title">
-      <Reveal><span className="lp-kicker">Everything inside</span><h2 id="lp-features-title">One agent. The whole semester.</h2>
+      <Reveal><span className="lp-kicker">Everything inside</span><h2 id="lp-features-title"><Words text="One agent. The whole semester." /></h2>
         <p className="lp-lead">Pick a feature to watch it work. The examples are illustrative.</p></Reveal>
-      <Reveal delay={80}><Explorer active={active} onSelect={setActive} onUser={() => setPicked(true)} /></Reveal>
+      <Explorer active={active} onSelect={setActive} onUser={() => setPicked(true)} />
     </section>
 
     <section className="lp-section" id="lp-how" aria-labelledby="lp-how-title">
-      <Reveal><span className="lp-kicker">How it works</span><h2 id="lp-how-title">The cheapest answer that is still good.</h2></Reveal>
-      <div className="lp-steps">
-        {[["1", "You ask", "Type, speak or attach a file. Kortexa shows the likely cost before you send."],
-          ["2", "It routes", "Maths, attendance and CGPA are solved on the edge for 0 tokens. The rest goes to the cheapest model that can answer. On Pro, hard answers get a second model's check."],
-          ["3", "You steer", "Stop with Esc, ask for shorter or simpler, edit your message, rate or copy. Risky actions ask before they run."]
-        ].map(([n, title, text], i) => <Reveal key={n} delay={i * 80} className="lp-step"><b>{n}</b><h3>{title}</h3><p>{text}</p></Reveal>)}
-      </div>
-      <Reveal className="lp-ladder" delay={120}>
-        {[["0 tokens", "Solved on the edge", "free"], ["Fast model", "Most questions", "mid"], ["Deep + checked", "Hard questions, on Pro", "deep"]].map(([name, text, tone]) =>
-          <div key={name} data-tone={tone}><strong>{name}</strong><span>{text}</span></div>)}
+      <Reveal><span className="lp-kicker">How it works</span><h2 id="lp-how-title"><Words text="The cheapest answer that is still good." /></h2></Reveal>
+      <Reveal className="lp-route" delay={100}>
+        <div className="lp-run" aria-hidden="true"><span className="lp-token lp-token-run">your prompt</span></div>
+        <div className="lp-steps">
+          {[["1", "You ask", "Type, speak or attach a file. Kortexa shows the likely cost before you send."],
+            ["2", "It routes", "Maths, attendance and CGPA are solved on the edge for 0 tokens. The rest goes to the cheapest model that can answer. On Pro, hard answers get a second model's check."],
+            ["3", "You steer", "Stop with Esc, ask for shorter or simpler, edit your message, rate or copy. Risky actions ask before they run."]
+          ].map(([n, title, text]) => <div key={n} className="lp-step"><b>{n}</b><h3>{title}</h3><p>{text}</p></div>)}
+        </div>
+      </Reveal>
+      <Reveal className="lp-ladder" delay={160}>
+        {[["0 tokens", "Solved on the edge", "free", ".25"], ["Fast model", "Most questions", "mid", ".6"], ["Deep + checked", "Hard questions, on Pro", "deep", "1"]].map(([name, text, tone, fill]) =>
+          <div key={name} data-tone={tone} style={{ "--fill": fill } as CSSProperties}><strong>{name}</strong><span>{text}</span></div>)}
       </Reveal>
     </section>
 
     <section className="lp-section" id="lp-privacy" aria-labelledby="lp-privacy-title">
-      <Reveal><span className="lp-kicker">Private by design</span><h2 id="lp-privacy-title">You stay in control of your data.</h2></Reveal>
+      <Reveal><span className="lp-kicker">Private by design</span><h2 id="lp-privacy-title"><Words text="You stay in control of your data." /></h2></Reveal>
       <div className="lp-grid">
         {[["Your password stays with your provider", "You sign in through Google. Kortexa never sees your provider password."],
           ["Your key is your call", "A key you add is sent only with your own requests to your provider. Test it first."],
           ["Ratings stay on your device", "Thumbs up and down are stored in your browser, not sent anywhere."],
           ["Approval before actions", "Anything that acts for you asks first: deny, allow once, or allow for the session."]
-        ].map(([title, text], i) => <Reveal key={title} delay={i * 60} className="lp-card"><h3>{title}</h3><p>{text}</p></Reveal>)}
+        ].map(([title, text], i) => <Reveal key={title} delay={(i % 2) * 90} variant={i % 2 === 0 ? "left" : "right"} className="lp-card"><h3>{title}</h3><p>{text}</p></Reveal>)}
       </div>
     </section>
 
     <PricingSection folded={false} />
 
     <section className="lp-final">
-      <Reveal><h2>Ready when your next deadline is.</h2>
+      <Reveal variant="scale"><h2><Words text="Ready when your next deadline is." /></h2>
         <div className="lp-cta lp-cta-center"><button type="button" className="lp-primary" onClick={goSignIn}>Start free</button>
           <button type="button" className="lp-ghost" onClick={() => go("lp-features")}>Explore features</button></div></Reveal>
     </section>

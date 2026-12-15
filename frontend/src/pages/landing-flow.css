@@ -1,0 +1,90 @@
+/* Flow layer: words travel from the prompt to the card, and sections stream in, each with its own movement. */
+.lp-stream { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: visible; }
+html body .lp-token { position: absolute; left: 0; top: 0; padding: 5px 13px; border: 1px solid color-mix(in srgb, var(--v2-accent) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--v2-surface) 92%, transparent); color: var(--v2-text); font-size: .86rem; font-weight: 500; white-space: nowrap; opacity: 0; will-change: transform, opacity; box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--v2-accent) 70%, transparent); }
+
+/* Hero entrance: eyebrow, headline words, prompt box, buttons, card, in that order. */
+html body .lp-in { animation: lp-rise 300ms cubic-bezier(.16, 1, .3, 1) var(--d, 0ms) both; }
+html body .lp-in-right { animation-name: lp-slide-in; }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes lp-slide-in { from { opacity: 0; transform: translateX(36px); } }
+html body .lp-hero h1 .lp-w { animation: lp-word 300ms cubic-bezier(.16, 1, .3, 1) calc(120ms + var(--i) * 60ms) both; }
+@keyframes lp-word { from { opacity: 0; transform: translateY(.45em); } }
+html body .lp-w { display: inline-block; }
+html body .lp-reveal .lp-w { opacity: 0; transform: translateY(.5em); transition: opacity 300ms cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 55ms), transform 300ms cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 55ms); }
+html body .lp-reveal[data-in] .lp-w { opacity: 1; transform: none; }
+
+/* Each kind of element moves differently. */
+html body .lp-reveal[data-v="left"] { transform: translateX(-32px); }
+html body .lp-reveal[data-v="right"] { transform: translateX(32px); }
+html body .lp-reveal[data-v="scale"] { transform: scale(.96); }
+html body .lp-reveal[data-in] { transform: none; }
+
+/* The prompt box */
+.lp-composer { display: grid; gap: 12px; margin-top: 26px; max-width: 560px; }
+.lp-box { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 8px 8px 14px; border: 1px solid var(--v2-line-strong); border-radius: 18px; background: var(--v2-surface); box-shadow: 0 18px 40px -26px rgb(0 0 0 / .6); }
+.lp-box-plus { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--v2-line-strong); border-radius: 50%; color: var(--v2-faint); }
+.lp-box-text { flex: 1; min-width: 0; margin: 0; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-box-sent { display: inline-block; animation: lp-sent 300ms cubic-bezier(.7, 0, .84, 0) both; }
+@keyframes lp-sent { to { opacity: 0; transform: translateX(24px); } }
+.lp-box-send { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #8b7cff, #4aa8ff); color: #fff; transition: transform 150ms ease-out; }
+.lp-box[data-phase="sent"] .lp-box-send { animation: lp-press 300ms ease-out both; }
+@keyframes lp-press { 40% { transform: scale(.86); } }
+.lp-reply-slot { min-height: 132px; }
+.lp-reply { display: grid; gap: 8px; padding: 14px 16px; border-left: 2px solid var(--v2-accent); border-radius: 0 14px 14px 0; background: color-mix(in srgb, var(--v2-accent) 7%, transparent); animation: lp-rise 200ms cubic-bezier(.16, 1, .3, 1) both; }
+.lp-reply-head { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--v2-faint); }
+.lp-reply p { margin: 0; line-height: 1.55; color: var(--v2-text); }
+.lp-reply footer { display: flex; align-items: center; gap: 10px; font-size: .78rem; }
+.lp-reply footer b { padding: 2px 10px; border-radius: 999px; background: var(--v2-accent-soft); color: var(--v2-accent); font-weight: 600; }
+.lp-reply footer b[data-zero] { background: color-mix(in srgb, var(--v2-good) 16%, transparent); color: var(--v2-good); }
+.lp-reply footer small { color: var(--v2-faint); }
+
+/* The sign-in card answers when the words arrive. */
+.lp-hero-card { position: relative; }
+.lp-hero-card::after { content: ""; position: absolute; inset: -2px; border: 1.5px solid var(--v2-accent); border-radius: 26px; opacity: 0; pointer-events: none; }
+.lp-hero-card[data-pulse]::after { animation: lp-ring 1400ms ease-out 1500ms both; }
+@keyframes lp-ring { 0% { opacity: 0; } 25% { opacity: .85; } 100% { opacity: 0; } }
+
+/* Route: a word travels along the three steps; the cost bars fill. */
+.lp-route { position: relative; margin-top: 36px; }
+.lp-route .lp-steps { margin-top: 0; }
+.lp-run { position: absolute; z-index: 2; left: 4%; right: 4%; top: -14px; height: 0; container-type: inline-size; }
+html body .lp-token-run { position: absolute; top: 0; left: 0; opacity: 0; }
+.lp-route[data-in] .lp-token-run { animation: lp-run 1500ms cubic-bezier(.65, 0, .35, 1) 500ms both; }
+@keyframes lp-run { 0% { opacity: 0; transform: translateX(0); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(100cqw - 100%)); } }
+.lp-route .lp-step b { transform: scale(.6); opacity: 0; transition: transform 200ms cubic-bezier(.16, 1, .3, 1), opacity 200ms ease-out; }
+.lp-route[data-in] .lp-step b { transform: none; opacity: 1; }
+.lp-route[data-in] .lp-step:nth-child(1) b { transition-delay: 300ms; }
+.lp-route[data-in] .lp-step:nth-child(2) b { transition-delay: 900ms; }
+.lp-route[data-in] .lp-step:nth-child(3) b { transition-delay: 1500ms; }
+.lp-ladder div { position: relative; overflow: hidden; }
+.lp-ladder div::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--v2-faint); transform: scaleX(0); transform-origin: left; transition: transform 300ms cubic-bezier(.16, 1, .3, 1) 600ms; }
+.lp-ladder[data-in] div::after { transform: scaleX(var(--fill, 1)); }
+.lp-ladder div[data-tone="free"]::after { background: var(--v2-good); }
+.lp-ladder div[data-tone="deep"]::after { background: var(--v2-accent); }
+
+/* Page progress: a hairline at the top and a chapter rail on wide screens. */
+.lp-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; }
+.lp-progress div { height: 100%; background: linear-gradient(90deg, #8b7cff, #3fbfff); transform: scaleX(0); transform-origin: left; }
+.lp-rail { display: none; }
+@media (min-width: 1360px) {
+  html body .lp-rail { position: fixed; z-index: 20; left: 22px; top: 50%; display: grid; gap: 6px; transform: translateY(-50%); --p: 0; }
+  html body .lp-rail-line { position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1.5px; background: var(--v2-line); overflow: hidden; }
+  html body .lp-rail-line i { display: block; height: 100%; background: var(--v2-accent); transform: scaleY(var(--p)); transform-origin: top; }
+  html body .lp-rail button { position: relative; display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 6px 0 0; border: 0; background: none; color: var(--v2-faint); font-size: .76rem; cursor: pointer; transition: color 150ms ease-out; }
+  html body .lp-rail button i { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--v2-line-strong); border-radius: 50%; background: var(--v2-bg); transition: transform 200ms ease-out, border-color 200ms ease-out, background-color 200ms ease-out; }
+  html body .lp-rail button span { opacity: 0; }
+  html body .lp-rail button[aria-current="step"] { color: var(--v2-text); }
+  html body .lp-rail button[aria-current="step"] i { border-color: var(--v2-accent); background: var(--v2-accent); transform: scale(1.25); }
+  html body .lp-rail button:hover { color: var(--v2-text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .lp-in, html body .lp-hero h1 .lp-w, .lp-reply, .lp-box-sent, .lp-box[data-phase="sent"] .lp-box-send { animation: none; }
+  html body .lp-reveal .lp-w { opacity: 1; transform: none; transition: none; }
+  html body .lp-reveal[data-v] { transform: none; }
+  .lp-route[data-in] .lp-token-run, .lp-hero-card[data-pulse]::after { animation: none; }
+  .lp-route .lp-step b { opacity: 1; transform: none; transition: none; }
+  .lp-ladder div::after { transform: scaleX(var(--fill, 1)); transition: none; }
+}
+:root.reduce-motion .lp-token, :root.reduce-motion .lp-in { animation: none; }
+@media (max-width: 980px) { .lp-run { display: none; } }

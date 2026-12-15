@@ -234,3 +234,10 @@ Sources: design terms, animation, background and AI-trend lists.
 - **Entry page** (`pages/Landing.tsx`): sticky nav, hero with a word flow ("Your study agent that can solve maths for free / plan your exams / ..."), a two-row tool ribbon, a feature explorer (8 features with a typed demo), how-it-works with a cost ladder, privacy, plans, final call to action and footer.
 - **Every control works:** nav and footer links scroll to their section, "Sign in" and "Start free" focus the Google button, the eyebrow chip jumps to Privacy, flow dots pick a phrase, ribbon pills open their feature, feature tabs support arrow keys, the mobile menu opens and closes.
 - Demo texts are labelled "Example". Motion is transform and opacity only; reduced motion shows static content.
+
+## 14. Entry page flow (eighth pass)
+Guided by the ui-ux-pro-max "scroll-triggered storytelling" pattern (chapters, progress indicator, readable without the effects, reduced-motion final state). The skill's suggested gold-on-black palette was not used; Kortexa keeps its violet and cyan.
+- **A prompt that sends itself:** the hero prompt box types an example, presses send, and its words fly along curved paths to the sign-in card (each word has its own curve, speed, easing and sway; the card rings when they arrive). The reply then types in under the box. The headline phrase, the dots and the example stay in step; hover pauses it.
+- **Different movement per element:** headline words rise one by one; the explorer list slides in from the left and its panel from the right; privacy cards alternate left and right; the final call to action scales in; a "your prompt" chip travels across the three steps and the cost bars fill.
+- **Orientation:** a hairline progress bar under the nav and, from 1360px up, a chapter rail (Ask, Explore, Route, Trust, Plans) that follows the scroll and jumps on click.
+- **Motion rules:** transform and opacity only; the word flight is driven by one requestAnimationFrame loop that stops when no words are in the air; reduced motion shows the final state and skips the flight.
