@@ -216,3 +216,14 @@ Sources: design terms, animation, background and AI-trend lists.
   (20% quicker than its 200ms entrance), and the tab title shows "Writing…" then "Answer ready".
 - Already in place, so unchanged: safe-area padding on the phone tab bar.
 - Skipped on purpose: dithering, ASCII, cream and pixel-loader looks (decoration, no job in a work tool).
+
+## 11. Screen-by-screen pass (fourth pass)
+- **Login:** headline and copy say what the agent does; showcase tabs renamed to outcomes (Overview, Free tools, Code fixes, Workspace).
+- **Sidebar:** sessions grouped Today / Yesterday / This week / Earlier (device-local activity); the plan card is a quiet "See plans" link until under 40% of the budget is left.
+- **Palette:** New chat, Open last session, Replay the intro.
+- **Home:** starter prompts built from your own data (exam, low attendance, due flashcards); attendance ring on its card.
+- **Composer:** unsent text is saved per session and restored.
+- **Thread:** meta chip shows just the cost (full detail in its tooltip); at most three follow-ups.
+- **Answers:** Shorter / Simpler / More detail rewrites on the latest answer.
+- **Keys:** show/hide and an "Ends in …1234" preview. Global focus ring; 44px targets on touch; composer clears the home indicator.
+- Not done: login pricing collapse, branching edits, inline sources, live steps, Studio diff view, Skills hub "last used", a "test my key" call (needs a backend route), light-theme audit.

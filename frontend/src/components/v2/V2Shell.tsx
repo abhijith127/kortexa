@@ -20,7 +20,7 @@ export function UsageCard({ plan, remaining, limit, onUpgrade }: { plan: "free" 
     <span className="v2-usage-meter" role="progressbar" aria-label="AI tokens left today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(remaining, limit)}>
       <span style={{ transform: `scaleX(${fraction})` }} />
     </span>
-    {plan !== "max" && <button type="button" className="v2-usage-cta" onClick={onUpgrade}>{plan === "free" ? "Upgrade to Pro · ₹199" : "Go Max · ₹499"}</button>}
+    {plan !== "max" && <button type="button" className="v2-usage-cta" data-quiet={fraction >= 0.4 || undefined} onClick={onUpgrade}>{fraction >= 0.4 ? "See plans" : plan === "free" ? "Upgrade to Pro · ₹199" : "Go Max · ₹499"}</button>}
   </div>;
 }
 

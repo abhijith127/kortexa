@@ -122,3 +122,27 @@ html body .command-palette-backdrop[data-closing] .command-palette { transform: 
 }
 :root.reduce-motion :is(.agent-live-dot, .agent-jump) { animation: none !important; }
 :root.reduce-motion .cursor-light-glow { display: none; }
+
+/* ---------- Third pass: structure and calm ---------- */
+.history-day { padding: 12px 10px 4px; color: var(--text-tertiary, rgb(245 246 250 / .5)); font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.v2-usage-cta[data-quiet] { background: none; border: 0; box-shadow: none; color: var(--text-tertiary, rgb(245 246 250 / .55)); font-size: .75rem; font-weight: 500; min-height: 32px; padding: 4px 0; text-align: left; }
+.v2-usage-cta[data-quiet]:hover { color: var(--text-primary, #fff); }
+
+.v2-starters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.v2-starter { max-width: 100%; min-height: 36px; padding: 6px 14px; border: 1px solid var(--glass-border, rgb(255 255 255 / .1)); border-radius: 999px; background: none; color: var(--text-secondary, rgb(245 246 250 / .75)); font: inherit; font-size: .82rem; text-align: left; cursor: pointer; transition: border-color 150ms var(--ease-out, ease-out), color 150ms var(--ease-out, ease-out); }
+.v2-starter:hover { border-color: var(--glass-border-strong, rgb(255 255 255 / .24)); color: var(--text-primary, #fff); }
+.v2-today-card[data-ring]::after { content: ""; position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(var(--accent-primary, #8b7cff) var(--pct), rgb(255 255 255 / .1) 0); -webkit-mask: radial-gradient(circle 9px, transparent 98%, #000); mask: radial-gradient(circle 9px, transparent 98%, #000); }
+.v2-today-card { position: relative; }
+
+.rewrite-row { display: inline-flex; gap: 2px; padding-left: 8px; margin-left: 4px; border-left: 1px solid var(--glass-border, rgb(255 255 255 / .1)); }
+.byok-key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: .8rem; }
+.byok-reveal { background: none; border: 0; padding: 4px 0; color: var(--text-secondary, rgb(245 246 250 / .7)); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.byok-preview { color: var(--text-tertiary, rgb(245 246 250 / .55)); font-variant-numeric: tabular-nums; }
+
+/* One focus ring everywhere, and larger touch targets on phones. */
+html body :is(button, a, input, textarea, select, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--accent-primary, #8b7cff); outline-offset: 2px; }
+@media (pointer: coarse) {
+  html body :is(.history-pin-btn, .history-delete-btn, .message-actions button, .rewrite-row button, .next-step-chip, .v2-starter) { min-height: 44px; min-width: 44px; }
+}
+/* The composer clears the phone's home indicator. */
+@media (max-width: 760px) { html body .composer-dock, html body .prompt-bar, html body .prompt-shell { padding-bottom: max(8px, env(safe-area-inset-bottom)); } }

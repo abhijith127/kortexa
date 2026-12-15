@@ -20,6 +20,7 @@ export function byokProviderName(provider?: string) {
 export function BYOKModal({ onClose, onSave, initialSettings }: { onClose: () => void; onSave: (settings?: BYOKSettings) => void; initialSettings?: BYOKSettings }) {
   const [provider, setProvider] = useState<BYOKSettings["provider"]>(initialSettings?.provider ?? "google");
   const [key, setKey] = useState(initialSettings?.key ?? "");
+  const [reveal, setReveal] = useState(false);
   const selected = providers.find(item => item.value === provider)!;
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -37,7 +38,11 @@ export function BYOKModal({ onClose, onSave, initialSettings }: { onClose: () =>
         }} />
         <div className="input-group">
           <label className="input-label" htmlFor="byok-key">{selected.label} API key</label>
-          <input className="input-field" type="password" id="byok-key" value={key} onChange={event => setKey(event.target.value)} required maxLength={1024} autoComplete="off" />
+          <input className="input-field" type={reveal ? "text" : "password"} id="byok-key" value={key} onChange={event => setKey(event.target.value)} required maxLength={1024} autoComplete="off" />
+          <div className="byok-key-row">
+            <button type="button" className="byok-reveal" aria-pressed={reveal} onClick={() => setReveal(value => !value)}>{reveal ? "Hide key" : "Show key"}</button>
+            {key.trim() && <span className="byok-preview" aria-live="polite">{key.trim().length < 12 ? "That key looks short" : `Ends in …${key.trim().slice(-4)}`}</span>}
+          </div>
           <a href={selected.keys} target="_blank" rel="noreferrer">Get a key from {selected.label}</a>
         </div>
       </div>

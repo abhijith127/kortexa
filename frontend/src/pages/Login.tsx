@@ -8,10 +8,10 @@ import "./login.css";
 import { PricingSection } from "../billing/Pricing";
 
 const chapters = [
-  { value: "brand", label: "Kortexa" },
-  { value: "toolkit", label: "Qt toolkit" },
-  { value: "slicer", label: "AST slicer" },
-  { value: "layouts", label: "Layouts" },
+  { value: "brand", label: "Overview" },
+  { value: "toolkit", label: "Free tools" },
+  { value: "slicer", label: "Code fixes" },
+  { value: "layouts", label: "Workspace" },
 ] as const;
 
 function LoginShowcase() {

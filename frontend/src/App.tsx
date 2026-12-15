@@ -16,7 +16,7 @@ import { byokProviderName } from "./components/BYOKModal";
 import { BootSequence } from "./components/ui/KortexaOsBootTransition";
 import { HeaderSlider, TopBar } from "./components/layout/TopBar";
 import { isLocalTextTask, runLocalTextTask } from "./localAi";
-import { lazy, Suspense, useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useCallback, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { apiFetch, readApiError, readApiJson, supabase } from "./auth/supabase";
 import { useQuotas } from "./hooks/useQuotas";
@@ -777,6 +777,27 @@ export function App() {
     [conversations, activeConversationId],
   );
 
+  // Sessions are grouped by when they were last written to on this device.
+  const [activity, setActivity] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem("kortexa-activity") || "{}"); } catch { return {}; } });
+  const turnCounts = useRef<Record<string, number>>({});
+  const loaded = useRef(false);
+  useEffect(() => { const timer = window.setTimeout(() => { loaded.current = true; }, 4000); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => {
+    let changed = false;
+    const next = { ...activity };
+    for (const conversation of conversations) {
+      const count = conversation.turns.length;
+      if ((turnCounts.current[conversation.id] !== undefined || loaded.current) && turnCounts.current[conversation.id] !== count) { next[conversation.id] = Date.now(); changed = true; }
+      turnCounts.current[conversation.id] = count;
+    }
+    if (changed) { setActivity(next); try { localStorage.setItem("kortexa-activity", JSON.stringify(next)); } catch { /* optional */ } }
+  }, [conversations, activity]);
+  const dayLabel = (id: string) => {
+    const at = activity[id];
+    if (!at) return "Earlier";
+    const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+    return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
+  };
   const filteredConversations = useMemo(() => searchHistory(conversations, historySearch), [conversations, historySearch]);
 
   useEffect(() => {
@@ -1570,8 +1591,10 @@ export function App() {
                     ? <button type="button" onClick={startNewConversation}><CraftIcon name="plus" size={14} /> Start a session</button>
                     : historySearch ? <button type="button" onClick={() => setHistorySearch("")}><CraftIcon name="close" size={14} /> Clear filter</button> : null}
                 </div>
-              ) : (sessionRail === "active" ? filteredConversations : filteredConversations.filter(item => pins.includes(item.id))).map((conversation, index) => (
-                <div className="history-item-row" key={conversation.id} style={{ "--motion-index": Math.min(index, 8) } as CSSProperties}>
+              ) : (sessionRail === "active" ? filteredConversations : filteredConversations.filter(item => pins.includes(item.id))).map((conversation, index, list) => (
+                <Fragment key={conversation.id}>
+                {(index === 0 || dayLabel(list[index - 1].id) !== dayLabel(conversation.id)) && <div className="history-day" role="presentation">{dayLabel(conversation.id)}</div>}
+                <div className="history-item-row" style={{ "--motion-index": Math.min(index, 8) } as CSSProperties}>
                   <button
                     className={activeConversationId === conversation.id ? "history-item active" : "history-item"}
                     onClick={() => selectConversation(conversation)}
@@ -1594,6 +1617,7 @@ export function App() {
                     <CraftIcon name="close" size={14} />
                   </button>
                 </div>
+                </Fragment>
               ))}
             </div>
           </div>
@@ -1708,6 +1732,10 @@ export function App() {
                       <CopyButton text={turn.output} className="glass-button glass-ghost" />
                       {turn.stopped && <GhostButton onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: turn.prompt }))}>Edit prompt</GhostButton>}
                       {!isFailed && !turn.stopped && <AnswerFeedback userId={session.user.id} answerKey={answerKey(activeConversation.id, index, turn.output)} />}
+                      {isLast && !isFailed && !turn.stopped && <span className="rewrite-row" role="group" aria-label="Rewrite this answer">
+                        {[["Shorter", "Make that shorter"], ["Simpler", "Explain that more simply"], ["More detail", "Go into more detail on that"]].map(([label, ask]) =>
+                          <GhostButton key={label} disabled={isProcessing} onClick={() => void processPrompt(ask)}>{label}</GhostButton>)}
+                      </span>}
                       <GhostButton disabled={isProcessing} onClick={() => void processPrompt(turn.prompt)}>{turn.output.startsWith("I couldn't complete that request.") ? "Retry" : "Regenerate"}</GhostButton>
                     </div>;
                     return (
@@ -1728,8 +1756,8 @@ export function App() {
                             {turn.tokensSaved !== undefined && turn.tokensSaved > 0 && <span className="message-meta-badge is-zero token-receipt" data-fresh={response?.result === turn.output || undefined}>⚡ 0t · Saved +<CountUp value={turn.tokensSaved} active={isFresh} />t</span>}
                             {isFresh && <DoneMark />}
                             {metaLabel && (
-                              <StatusChip className={`message-meta-badge route-chip ${isZeroToken ? "is-zero" : ""}`} title={isZeroToken ? "Answered without spending AI tokens" : "Answered by an AI model"}>
-                                {metaLabel}
+                              <StatusChip className={`message-meta-badge route-chip ${isZeroToken ? "is-zero" : ""}`} title={isZeroToken ? "Answered without spending AI tokens" : `Answered by an AI model: ${metaLabel}`}>
+                                {isZeroToken ? metaLabel : metaLabel.split(" · ").slice(-1)[0]}
                               </StatusChip>
                             )}
                           </div>
@@ -1803,7 +1831,7 @@ export function App() {
                   run: () => launchTemplate(template.id, template.prompt),
                 })),
               ]} />
-              <PromptBar key={session.user.id} zeroToken={agentActionLabel.includes("0t")} mode={mode} activeAlias={activeAlias} depth={responseDepth}
+              <PromptBar key={session.user.id} draftKey={`${session.user.id}:${activeConversationId || "new"}`} zeroToken={agentActionLabel.includes("0t")} mode={mode} activeAlias={activeAlias} depth={responseDepth}
                 status={agentActionLabel} onDepth={next => {
                   if (next === "deep" && plan.plan === "free") { requestUpgrade({ feature: "deep_trace" }); return; }
                   setResponseDepth(next);
@@ -1892,6 +1920,9 @@ export function App() {
       {showCommandPalette && <CommandPalette onAsk={prompt => { setShowStudio(false); void processPrompt(prompt); }}
         conversations={conversations}
         actions={[
+          { label: "New chat", run: () => { setShowStudio(false); startNewConversation(); } },
+          ...(conversations[0] ? [{ label: `Open last session: ${conversations[0].title.slice(0, 40)}`, run: () => { setShowStudio(false); selectConversation(conversations[0]); } }] : []),
+          { label: "Replay the intro", run: () => setShowOsIntro(true) },
           { label: "Open Mindspace", run: () => setShowStudio(false) },
           { label: "Open Forge", run: () => setShowStudio(true) },
           { label: "Keyboard shortcuts", run: () => setShowShortcuts(true) },

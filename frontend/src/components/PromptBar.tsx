@@ -32,6 +32,8 @@ interface PromptBarProps {
   onDepth?: (depth: "brief" | "balanced" | "deep") => void;
   /** Live status of the agent while it works, typed into the box. */
   status?: string;
+  /** Unsent text is kept under this key, so a refresh or a switch of session does not lose it. */
+  draftKey?: string;
 }
 
 // Extend Window interface for SpeechRecognition
@@ -47,8 +49,20 @@ const personalIdeas = ["Plan a 3-day trip to Goa", "Write a polite follow-up ema
 const depthLabels = { brief: "Brief", balanced: "Balanced", deep: "Deep" } as const;
 const depthHints = { brief: "Short and fast", balanced: "Clear, with steps", deep: "Full reasoning · Pro" } as const;
 
-export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled, depth = "balanced", onDepth, status }: PromptBarProps) {
-  const [input, setInput] = useState("");
+export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled, depth = "balanced", onDepth, status, draftKey }: PromptBarProps) {
+  const readDraft = (key?: string) => { try { return key ? localStorage.getItem(`kortexa-draft:${key}`) ?? "" : ""; } catch { return ""; } };
+  const [input, setInput] = useState(() => readDraft(draftKey));
+  const loadedKey = useRef(draftKey);
+  useEffect(() => {
+    if (loadedKey.current !== draftKey) { loadedKey.current = draftKey; setInput(readDraft(draftKey)); }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftKey || loadedKey.current !== draftKey) return;
+    const timer = window.setTimeout(() => {
+      try { input ? localStorage.setItem(`kortexa-draft:${draftKey}`, input) : localStorage.removeItem(`kortexa-draft:${draftKey}`); } catch { /* optional */ }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [input, draftKey]);
   const [focused, setFocused] = useState(false);
   const [depthOpen, setDepthOpen] = useState(false);
   const ideas = useMemo(() => mode === "student" ? studentIdeas : personalIdeas, [mode]);

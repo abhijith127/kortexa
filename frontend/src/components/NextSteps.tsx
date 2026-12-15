@@ -51,7 +51,7 @@ export function NextSteps({ prompt, plan, tokensUsed, cap, onAsk }: {
         {(task === "research" || task === "explain" || task === "study") && !prompt.startsWith("/research") && (
           <button type="button" className="next-step-chip" data-cost={plan === "free" ? "Pro" : "≈ 1.5k t"} onClick={() => onAsk(`/research ${prompt}`)}>Research this with sources</button>
         )}
-        {followUps[task].map(item => (
+        {followUps[task].slice(0, (task === "research" || task === "explain" || task === "study") && !prompt.startsWith("/research") ? 2 : 3).map(item => (
           <button key={item} type="button" className="next-step-chip" data-cost={plan === "free" ? "≈ 600t" : "≈ 900t"} onClick={() => onAsk(item)}>{item}</button>
         ))}
       </div>

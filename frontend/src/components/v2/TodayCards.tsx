@@ -42,14 +42,24 @@ export function TodayCards({ data, variant, actions }: { data: TodayData; varian
     },
   ];
 
+  const starters = [
+    exam && `Make a 25-minute study plan for ${exam.label.replace(/ is coming up\.$/, "")}`,
+    attendance !== null && attendance < 75 && "How many classes must I attend to get back to 75%?",
+    due > 0 && "Quiz me on my flashcards that are due",
+    "Explain my hardest topic simply",
+  ].filter((item): item is string => Boolean(item)).slice(0, 3);
+
   if (variant === "strip") {
-    return <div className="v2-today-strip" role="list" aria-label="Today">
-      {cards.map(card => <button key={card.key} type="button" role="listitem" className="v2-today-card" data-cost="0t" data-morph-key={`today-${card.key}`} onClick={event => card.onClick(event.currentTarget)}>
+    return <><div className="v2-today-strip" role="list" aria-label="Today">
+      {cards.map(card => <button key={card.key} type="button" role="listitem" className="v2-today-card" data-cost="0t" data-morph-key={`today-${card.key}`} style={card.key === "attendance" && attendance !== null ? { "--pct": `${Math.min(100, attendance)}%` } as React.CSSProperties : undefined} data-ring={card.key === "attendance" && attendance !== null || undefined} onClick={event => card.onClick(event.currentTarget)}>
         <span className="v2-today-title">{card.title}</span>
         <strong className={card.tone}>{card.value}</strong>
         <span className="v2-today-detail">{card.detail}</span>
       </button>)}
-    </div>;
+    </div>
+    <div className="v2-starters" role="group" aria-label="Ways to start">
+      {starters.map(item => <button key={item} type="button" className="v2-starter" onClick={() => actions.onAsk(item)}>{item}</button>)}
+    </div></>;
   }
 
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -59,7 +69,7 @@ export function TodayCards({ data, variant, actions }: { data: TodayData; varian
       {data.streak > 0 && <span className="v2-streak">{data.streak}-day streak</span>}
     </header>
     <div className="v2-today-grid">
-      {cards.map(card => <button key={card.key} type="button" className={`v2-today-card is-${card.key}`} data-cost="0t" data-morph-key={`today-${card.key}`} onClick={event => card.onClick(event.currentTarget)}>
+      {cards.map(card => <button key={card.key} type="button" className={`v2-today-card is-${card.key}`} data-cost="0t" data-morph-key={`today-${card.key}`} style={card.key === "attendance" && attendance !== null ? { "--pct": `${Math.min(100, attendance)}%` } as React.CSSProperties : undefined} data-ring={card.key === "attendance" && attendance !== null || undefined} onClick={event => card.onClick(event.currentTarget)}>
         <span className="v2-today-title">{card.title}</span>
         <strong className={card.tone}>{card.value}</strong>
         <span className="v2-today-detail">{card.detail}</span>
