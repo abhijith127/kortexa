@@ -228,3 +228,9 @@ Sources: design terms, animation, background and AI-trend lists.
 - **Keys:** show/hide and an "Ends in …1234" preview. Global focus ring; 44px targets on touch; composer clears the home indicator.
 - **Also built (fifth pass):** login pricing folds into one "Compare plans" line; links in an answer show as a Sources row; an Edit button on your own messages puts the text back in the composer (it resends as a new message, not a branch); failures say in plain words what happened.
 - Not done: branching edits, live steps while working (the server only reports steps at the end), Studio diff view, Skills hub "last used", a "test my key" call (needs a backend route), light-theme audit, top-bar chip trim.
+
+## 12. Follow-up pass (sixth)
+- **Test key:** new `POST /byok/test` route runs a free "list models" call with the key (sent in headers, never stored or logged) and the key dialog shows a plain-words result.
+- **Light theme:** the new styles now use the theme-aware `--v2-*` tokens. The browser check found code text that was invisible in light mode; fixed.
+- Checked and left as is: the Studio Patch Diff view already has per-hunk accept and revert, and the top bar is already down to Engine, Model, System and search.
+- Still not built: branching edits, live steps (the server reports steps only at the end), Skills hub "last used".

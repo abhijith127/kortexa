@@ -1,3 +1,4 @@
+import { byokTestRouter } from "./middleware/byokTest";
 import { researchRouter } from "./research/router";
 import { syncRouter } from "./sync/router";
 /**
@@ -96,6 +97,7 @@ app.use("/mcp", countGate("connectors", "mcp_servers"));
 app.use("/workspaces", countGate("projects", "workspaces"));
 app.route("/billing", billingRouter);
 app.route("/sync", syncRouter);
+app.route("/byok/test", byokTestRouter);
 app.use("/research", requireFeature("research"));
 // Local App Bridge control is a Max feature.
 app.use("/mcp/servers", requireFeature("agent_bridge"));
