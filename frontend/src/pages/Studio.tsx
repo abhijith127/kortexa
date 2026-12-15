@@ -1,5 +1,6 @@
 import { useComposerVoice } from "../components/ui/useComposerVoice";
 import { ForgeActivity, ForgeTerminal } from "../components/studio/ForgeActivity";
+import { KortexaMark } from "../components/brand/KortexaMark";
 import { ForgeDiff } from "../components/studio/ForgeDiff";
 import { ComposerAttach } from "../components/ui/ComposerAttach";
 import { AnswerCard, Composer, GlassPanel, GhostButton, Pill, PrimaryButton, QuotaMeter, SegmentedControl } from "../components/ui/Glass";
@@ -377,7 +378,7 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
   return <section className={`forge forge-v2 forge-design-${design.toLowerCase()}`} aria-label="Kortexa Studio" data-cursor="canvas">
     <header className="forge-header">
       <div className="forge-identity">
-        <span className="forge-logo brand-mark" aria-hidden="true">k</span><h1>Studio</h1>
+        <KortexaMark size={28} className="forge-logo" /><h1>Studio</h1>
         <select aria-label="Project" value={forge.selected} disabled={running || folderBusy} onChange={event => forge.select(Number(event.target.value))}>
           {forge.projects.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
         </select>
