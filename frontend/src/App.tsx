@@ -54,6 +54,7 @@ import { useEdgeHealth } from "./components/ui/EdgeHealth";
 import { offlineSkill } from "./lib/offlineSkill";
 import { KortexaPulseCursor, pulseZeroToken } from "./components/ui/KortexaPulseCursor";
 import Login from "./pages/Login";
+import { KortexaMark } from "./components/brand/KortexaMark";
 import { CopyButton, CraftIcon } from "./components/ui/craft";
 import { offerUndo } from "./lib/undo";
 import { usePlan, requestUpgrade } from "./billing/usePlan";
@@ -1445,7 +1446,7 @@ export function App() {
     return <>
       {background}
       <main className="auth-loading" role="status" aria-label="Restoring your session">
-        <span className="brand-mark">k</span>
+        <KortexaMark size={44} />
         <span className="auth-spinner" />
       </main>
     </>;

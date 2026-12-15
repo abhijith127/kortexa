@@ -228,3 +228,9 @@ Sources: design terms, animation, background and AI-trend lists.
 - **Keys:** show/hide and an "Ends in …1234" preview. Global focus ring; 44px targets on touch; composer clears the home indicator.
 - **Also built (fifth pass):** login pricing folds into one "Compare plans" line; links in an answer show as a Sources row; an Edit button on your own messages puts the text back in the composer (it resends as a new message, not a branch); failures say in plain words what happened.
 - Not done: branching edits, live steps while working (the server only reports steps at the end), Studio diff view, Skills hub "last used", a "test my key" call (needs a backend route), light-theme audit, top-bar chip trim.
+
+## 13. Entry page and logo (seventh pass)
+- **Logo:** new `KortexaMark` (a K drawn as a fork with a node at each branch) replaces the plain "k" tile on the entry page, loading screen and Studio; `public/favicon.svg` added (it was referenced but missing).
+- **Entry page** (`pages/Landing.tsx`): sticky nav, hero with a word flow ("Your study agent that can solve maths for free / plan your exams / ..."), a two-row tool ribbon, a feature explorer (8 features with a typed demo), how-it-works with a cost ladder, privacy, plans, final call to action and footer.
+- **Every control works:** nav and footer links scroll to their section, "Sign in" and "Start free" focus the Google button, the eyebrow chip jumps to Privacy, flow dots pick a phrase, ribbon pills open their feature, feature tabs support arrow keys, the mobile menu opens and closes.
+- Demo texts are labelled "Example". Motion is transform and opacity only; reduced motion shows static content.

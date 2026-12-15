@@ -1,15 +1,8 @@
-import { GlassCard, GradientHeading, PrimaryButton, StatusChip, ThemePicker } from "./ui/Glass";
-import type { ReactNode } from "react";
-import { CursorLight } from "./agent/CursorLight";
+import { GlassCard, PrimaryButton } from "./ui/Glass";
 import { oauthPortalKey } from "./ui/KortexaOsBootTransition";
 import { useState } from "react";
 import type { Provider } from "@supabase/supabase-js";
 import { isAuthConfigured, supabase } from "../auth/supabase";
-
-interface AuthScreenProps {
-  initialError?: string;
-  showcase?: ReactNode;
-}
 
 const providers: Array<{ id: Provider; name: string; mark: string }> = [
   { id: "google", name: "Google", mark: "G" },
@@ -29,7 +22,7 @@ const enabledProviders = providers.filter(provider =>
   (provider.id === "azure" && enabledProviderNames.has("microsoft")),
 );
 
-export function AuthScreen({ initialError = "", showcase }: AuthScreenProps) {
+export function SignInCard({ initialError = "" }: { initialError?: string }) {
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
   const [error, setError] = useState(initialError);
   const signIn = async (provider: Provider) => {
@@ -58,28 +51,9 @@ export function AuthScreen({ initialError = "", showcase }: AuthScreenProps) {
   };
 
   return (
-    <main className="auth-page">
-      <section className="auth-story" aria-label="Kortexa welcome">
-        <a className="auth-brand" href="/" aria-label="Kortexa home">
-          <span className="brand-mark">k</span>
-          <span>kortexa</span>
-        </a>
-        <div className="auth-story-copy">
-          <CursorLight><GradientHeading>Your study agent. Ask, plan, remember.</GradientHeading></CursorLight>
-          <p>Attendance, CGPA and flashcards cost nothing. Ask anything else and Kortexa picks the cheapest model that can answer.</p>
-        </div>
-        {showcase}
-      </section>
-
-      <section className="auth-panel">
-        <div className="auth-panel-top">
-          <span className="auth-mobile-brand"><span className="brand-mark">k</span> kortexa</span>
-          <StatusChip className="secure-label">Private by design</StatusChip>
-        </div>
-
-        <GlassCard className="auth-card">
-          <h2>Sign in to your space</h2>
-          <p className="auth-description">Use your account to enter your personal workspace and explore Kortexa's tools.</p>
+    <GlassCard className="auth-card" id="lp-signin">
+          <h2>Start free</h2>
+          <p className="auth-description">Sign in to open your workspace. Free forever, with 10k AI tokens a day.</p>
 
           <div className={`provider-list ${enabledProviders.length === 1 ? "provider-list-single" : ""}`}>
             {enabledProviders.map((provider, index) => (
@@ -114,12 +88,5 @@ export function AuthScreen({ initialError = "", showcase }: AuthScreenProps) {
             By continuing, you agree to use Kortexa responsibly. Your OAuth provider handles your sign-in credentials; Kortexa never sees your provider password.
           </p>
         </GlassCard>
-
-        <div className="auth-panel-bottom">
-          <span>© {new Date().getFullYear()} Kortexa</span>
-          <ThemePicker />
-        </div>
-      </section>
-    </main>
   );
 }
