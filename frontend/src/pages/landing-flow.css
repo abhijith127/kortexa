@@ -8,16 +8,19 @@ html body .lp-in-right { animation-name: lp-slide-in; }
 @keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes lp-slide-in { from { opacity: 0; transform: translateX(36px); } }
 html body .lp-hero h1 .lp-w { animation: lp-word 300ms cubic-bezier(.16, 1, .3, 1) calc(120ms + var(--i) * 60ms) both; }
-@keyframes lp-word { from { opacity: 0; transform: translateY(.45em); } }
+@keyframes lp-word { from { opacity: 0; transform: perspective(520px) rotateX(-75deg) translateY(.35em); transform-origin: 50% 100%; } }
 html body .lp-w { display: inline-block; }
 html body .lp-reveal .lp-w { opacity: 0; transform: translateY(.5em); transition: opacity 300ms cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 55ms), transform 300ms cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 55ms); }
 html body .lp-reveal[data-in] .lp-w { opacity: 1; transform: none; }
 
 /* Each kind of element moves differently. */
-html body .lp-reveal[data-v="left"] { transform: translateX(-32px); }
-html body .lp-reveal[data-v="right"] { transform: translateX(32px); }
-html body .lp-reveal[data-v="scale"] { transform: scale(.96); }
-html body .lp-reveal[data-in] { transform: none; }
+html body .lp-reveal { transform-origin: 50% 100%; }
+html body .lp-reveal[data-v="rise"] { transform: perspective(900px) translateY(24px) rotateX(14deg); }
+html body .lp-reveal[data-v="left"] { transform: perspective(900px) translateX(-40px) rotateY(18deg); transform-origin: 0 50%; }
+html body .lp-reveal[data-v="right"] { transform: perspective(900px) translateX(40px) rotateY(-18deg); transform-origin: 100% 50%; }
+html body .lp-reveal[data-v="scale"] { transform: perspective(900px) scale(.94) translateZ(-60px); }
+html body .lp-reveal[data-in] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-origin: 50% 50%; }
+html body .lp-reveal[data-in][data-tilt] { transition: opacity 300ms cubic-bezier(.16, 1, .3, 1) var(--delay, 0ms), transform 120ms ease-out; }
 
 /* The prompt box */
 .lp-composer { display: grid; gap: 12px; margin-top: 26px; max-width: 560px; }
@@ -88,3 +91,16 @@ html body .lp-token-run { position: absolute; top: 0; left: 0; opacity: 0; }
 }
 :root.reduce-motion .lp-token, :root.reduce-motion .lp-in { animation: none; }
 @media (max-width: 980px) { .lp-run { display: none; } }
+
+/* The 3D stage sits behind everything; sections float above it. */
+html body .lp > .lp-stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.lp-stage canvas { display: block; }
+html body .lp > section, html body .lp > footer, html body .lp > .lp-nav { position: relative; z-index: 1; }
+html body .lp > .lp-nav { position: sticky; z-index: 30; }
+html body .lp-hero-card .auth-card { -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+html body .lp-panel, html body .lp-step, html body .lp-card { box-shadow: 0 30px 60px -36px rgb(0 0 0 / .55), 0 1px 0 rgb(255 255 255 / .06) inset; }
+@media (prefers-reduced-motion: reduce) {
+  html body .lp-reveal[data-v], html body .lp-reveal[data-in] { transform: none; }
+  html body .lp-hero h1 .lp-w { animation: none; }
+}
+:root.reduce-motion .lp-reveal[data-v] { transform: none; }

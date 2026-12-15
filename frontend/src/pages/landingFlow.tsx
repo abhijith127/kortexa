@@ -124,7 +124,7 @@ export function Words({ text, start = 0 }: { text: string; start?: number }) {
 
 /* ---------- Sections stream in with their own movement ---------- */
 export type Variant = "rise" | "left" | "right" | "scale";
-export function Reveal({ children, className = "", delay = 0, variant = "rise" }: { children: ReactNode; className?: string; delay?: number; variant?: Variant }) {
+export function Reveal({ children, className = "", delay = 0, variant = "rise", tilt = false }: { children: ReactNode; className?: string; delay?: number; variant?: Variant; tilt?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined" || prefersStillness());
   useEffect(() => {
@@ -133,7 +133,16 @@ export function Reveal({ children, className = "", delay = 0, variant = "rise" }
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [seen]);
-  return <div ref={ref} className={`lp-reveal ${className}`} data-v={variant} data-in={seen || undefined} style={{ "--delay": `${delay}ms` } as CSSProperties}>{children}</div>;
+  const lean = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!tilt || event.pointerType !== "mouse" || prefersStillness()) return;
+    const el = event.currentTarget, box = el.getBoundingClientRect();
+    const px = (event.clientX - box.left) / box.width - .5, py = (event.clientY - box.top) / box.height - .5;
+    el.dataset.tilt = "true"; el.style.setProperty("--rx", `${(-py * 9).toFixed(2)}deg`); el.style.setProperty("--ry", `${(px * 11).toFixed(2)}deg`);
+  };
+  const level = (event: React.PointerEvent<HTMLDivElement>) => {
+    const el = event.currentTarget; delete el.dataset.tilt; el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg");
+  };
+  return <div ref={ref} className={`lp-reveal ${className}`} data-v={variant} data-in={seen || undefined} onPointerMove={tilt ? lean : undefined} onPointerLeave={tilt ? level : undefined} style={{ "--delay": `${delay}ms` } as CSSProperties}>{children}</div>;
 }
 
 /* ---------- Chapter rail and page progress ---------- */

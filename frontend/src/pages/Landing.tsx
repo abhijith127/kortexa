@@ -7,6 +7,7 @@ import { ThemePicker } from "../components/ui/Glass";
 import { prefersStillness } from "../components/ui/glassMotion";
 import { PricingSection } from "../billing/Pricing";
 import { chapters, HeroComposer, Reveal, TokenStream, useScrollFlow, Words, type Phrase, type StreamHandle } from "./landingFlow";
+import { Stage3D } from "./landing3d";
 import "./landing.css";
 import "./landing-flow.css";
 
@@ -116,7 +117,7 @@ function Explorer({ active, onSelect, onUser }: { active: string; onSelect: (id:
         <strong>{item.name}</strong><span>{item.line}</span>
       </button>)}
     </div></Reveal>
-    <Reveal variant="right" delay={120}><div className="lp-panel" id="lp-panel" role="tabpanel" aria-labelledby={`lp-tab-${feature.id}`}>
+    <Reveal variant="right" delay={120} tilt><div className="lp-panel" id="lp-panel" role="tabpanel" aria-labelledby={`lp-tab-${feature.id}`}>
       <div className="lp-panel-bar"><i /><i /><i /><span>{feature.name}</span></div>
       <Demo key={feature.id} feature={feature} />
       <div className="lp-panel-chips">{feature.chips.map(chip => <span key={chip}>{chip}</span>)}</div>
@@ -147,6 +148,7 @@ export default function Landing({ initialError }: { initialError?: string }) {
   const next = useCallback(() => setPhrase(value => (value + 1) % phrases.length), []);
 
   return <div className="lp">
+    <Stage3D />
     <header className="lp-nav">
       <a className="lp-brand" href="/" aria-label="Kortexa home"><KortexaMark size={34} /><span>kortexa</span></a>
       <nav className="lp-links" data-open={menu || undefined} aria-label="Sections">
@@ -215,13 +217,13 @@ export default function Landing({ initialError }: { initialError?: string }) {
           ["Your key is your call", "A key you add is sent only with your own requests to your provider. Test it first."],
           ["Ratings stay on your device", "Thumbs up and down are stored in your browser, not sent anywhere."],
           ["Approval before actions", "Anything that acts for you asks first: deny, allow once, or allow for the session."]
-        ].map(([title, text], i) => <Reveal key={title} delay={(i % 2) * 90} variant={i % 2 === 0 ? "left" : "right"} className="lp-card"><h3>{title}</h3><p>{text}</p></Reveal>)}
+        ].map(([title, text], i) => <Reveal key={title} delay={(i % 2) * 90} variant={i % 2 === 0 ? "left" : "right"} tilt className="lp-card"><h3>{title}</h3><p>{text}</p></Reveal>)}
       </div>
     </section>
 
     <PricingSection folded={false} />
 
-    <section className="lp-final">
+    <section className="lp-final" id="lp-final">
       <Reveal variant="scale"><h2><Words text="Ready when your next deadline is." /></h2>
         <div className="lp-cta lp-cta-center"><button type="button" className="lp-primary" onClick={goSignIn}>Start free</button>
           <button type="button" className="lp-ghost" onClick={() => go("lp-features")}>Explore features</button></div></Reveal>
