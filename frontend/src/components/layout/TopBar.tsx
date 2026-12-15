@@ -44,9 +44,7 @@ export function TopBar({ primary, layout, response, motion, model, engine, repla
   return <header className="workspace-topbar compact-topbar" aria-label="Workspace controls">
     <div className="topbar-primary">{primary}<EdgeStatus state={health.state} /></div>
     <div className="topbar-secondary" role="group" aria-label="Workspace options">
-      {layout}
       {response}
-      {motion}
       <HeaderChip label="Engine" value={engineValue} chipClassName={`budget-chip${!provider && fraction < .2 ? " is-low" : ""}`}
         icon={!provider && health.state !== "offline" ? <svg className="budget-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><circle cx="10" cy="10" r="8" style={{ strokeDashoffset: 50.27 * (1 - fraction) }} /></svg> : undefined}>
         {close => <div className="topbar-engine">
@@ -63,7 +61,7 @@ export function TopBar({ primary, layout, response, motion, model, engine, repla
       </HeaderChip>
       {model && <ModelSelector {...model} />}
       <HeaderChip label="System" value="Kortexa OS" width={225}>
-        {close => <><ThemePicker /><GhostButton className="topbar-drawer-action" onClick={() => { close(); replay(); }}>Replay Kortexa OS intro</GhostButton><MascotLookSwitch /></> }
+        {close => <><ThemePicker /><div className="topbar-drawer-group">{layout}{motion}</div><GhostButton className="topbar-drawer-action" onClick={() => { close(); replay(); }}>Replay Kortexa OS intro</GhostButton><MascotLookSwitch /></> }
       </HeaderChip>
       {search}
       <WorkspaceFeedback />

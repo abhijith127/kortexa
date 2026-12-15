@@ -11,21 +11,6 @@ export function HomeHero({ name, children }: { name: string; children?: ReactNod
   </div>;
 }
 
-const suggestions = [
-  { label: "Explain a concept", prompt: "Explain " },
-  { label: "Solve maths", prompt: "Solve " },
-  { label: "Make a deck", prompt: "/deck " },
-  { label: "Debug my code", prompt: "Fix this code:\n\n" },
-  { label: "Plan my week", prompt: "Make a study plan for this week: " },
-];
-
-export function SuggestionChips() {
-  return <div className="v2-suggestions" role="group" aria-label="Suggestions">
-    {suggestions.map(item => <button key={item.label} type="button" className="v2-chip"
-      onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: item.prompt }))}>{item.label}</button>)}
-  </div>;
-}
-
 /** Sidebar usage card: tokens left today plus the upgrade path. */
 export function UsageCard({ plan, remaining, limit, onUpgrade }: { plan: "free" | "pro" | "max"; remaining: number; limit: number; onUpgrade: () => void }) {
   const fraction = Math.max(0, Math.min(1, remaining / Math.max(1, limit)));

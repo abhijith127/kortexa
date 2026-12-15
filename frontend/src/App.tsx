@@ -43,7 +43,8 @@ import { classifyTask, layoutForTask, layoutName, useWideWorkspace, usePhone } f
 import { NextSteps } from "./components/NextSteps";
 import { SelectionAsk } from "./components/SelectionAsk";
 import { TodayCards, type TodayData } from "./components/v2/TodayCards";
-import { HomeHero, MobileTabBar, SuggestionChips, UsageCard, type MobileTab } from "./components/v2/V2Shell";
+import { HomeHero, MobileTabBar, UsageCard, type MobileTab } from "./components/v2/V2Shell";
+import { ToolGroups } from "./components/v2/ToolGroups";
 import { addTombstone, applySettings, mergeConversations, pullSync, pushSync, readSettings, readTombstones, removeTombstone } from "./lib/accountSync";
 import type { ChatLayout } from "./pages/Chat";
 import { useEdgeHealth } from "./components/ui/EdgeHealth";
@@ -1589,11 +1590,6 @@ export function App() {
                 options={[{ value: "student", label: "Student" }, { value: "family", label: "Personal" }, ...(isPhone ? [] : [{ value: "studio" as const, label: "Studio" }])]} />
             </>}
             layout={showStudio ? undefined : <ChatLayoutSwitcher layout={chatLayout} onChange={setChatLayout} />}
-            response={!showStudio && <HeaderSlider label="Response depth" value={responseDepth} onChange={next => {
-              if (next === "deep" && plan.plan === "free") { requestUpgrade({ feature: "deep_trace" }); return; }
-              setResponseDepth(next);
-            }}
-              options={[{ value: "brief", label: "Brief" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: plan.plan === "free" ? "Deep Trace · Pro" : "Deep Trace" }]} />}
             motion={<HeaderSlider label="Glass intensity" value={preferences.glassIntensity || "standard"} onChange={setGlassIntensity}
               options={[{ value: "soft", label: "Soft" }, { value: "standard", label: "Standard" }, { value: "rich", label: "Rich" }]} />}
             model={!showStudio ? { value: preferences.defaultAlias || "AUTO", activeAlias, onChange: setDefaultAlias } : undefined}
@@ -1627,7 +1623,7 @@ export function App() {
               {!activeConversation ? (
                 <div className="welcome-panel v2-welcome">
                   <HomeHero name={profileName.split(/\s+/)[0]}>
-                    <SuggestionChips />
+                    {mode === "student" && <TodayCards data={todayData} variant="strip" actions={todayActions} />}
                   </HomeHero>
                 </div>
               ) : (
@@ -1737,19 +1733,24 @@ export function App() {
             )}
 
             {!showStudio && mobileTab !== "today" && <div className="composer-dock">
-              <div className="agent-template-bar" role="group" aria-label="Skill Matrix shortcuts">
-                {Object.keys(creationKinds).map(kind => <button key={kind} type="button" data-cost={creationCost[kind as keyof typeof creationKinds]} onClick={() => {
-                  creations.setDraft(kind as keyof typeof creationKinds); creations.setOpen(true);
-                }}>New {kind[0].toUpperCase() + kind.slice(1)}</button>)}
-                <button type="button" data-cost={plan.plan === "free" ? "Pro" : "≈ 1.5k t"} data-tooltip="Search, read sources and answer with citations"
-                  onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: "/research " }))}>Research</button>
-                {getAgentTemplates(mode).map(template => (
-                  <button key={template.id} type="button" data-tooltip={template.description} data-cost={zeroTokenTemplates.has(template.id) ? "0t" : "≈ 500t"} onClick={() => launchTemplate(template.id, template.prompt)}>
-                    <WorkspaceIcon name={template.title} />{mindspaceLabel(template.title)}
-                  </button>
-                ))}
-              </div>
+              <ToolGroups studyLabel={mode === "student" ? "Study" : "Everyday"} items={[
+                ...Object.keys(creationKinds).map(kind => ({
+                  id: `new-${kind}`, group: "create" as const, label: `New ${kind[0].toUpperCase() + kind.slice(1)}`, cost: creationCost[kind as keyof typeof creationKinds],
+                  run: () => { creations.setDraft(kind as keyof typeof creationKinds); creations.setOpen(true); },
+                })),
+                { id: "research", group: "research" as const, label: "Research", cost: plan.plan === "free" ? "Pro" : "≈ 1.5k t", hint: "Search, read sources and answer with citations", fly: "/research",
+                  run: () => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: "/research " })) },
+                ...getAgentTemplates(mode).map(template => ({
+                  id: template.id, group: (template.id === "debugger" ? "code" : "study") as "code" | "study", label: mindspaceLabel(template.title), hint: template.description,
+                  cost: zeroTokenTemplates.has(template.id) ? "0t" : "≈ 500t", icon: <WorkspaceIcon name={template.title} />,
+                  run: () => launchTemplate(template.id, template.prompt),
+                })),
+              ]} />
               <PromptBar key={session.user.id} zeroToken={agentActionLabel.includes("0t")} mode={mode} activeAlias={activeAlias} depth={responseDepth}
+                status={agentActionLabel} onDepth={next => {
+                  if (next === "deep" && plan.plan === "free") { requestUpgrade({ feature: "deep_trace" }); return; }
+                  setResponseDepth(next);
+                }}
                 poolLabel={byokHeaders ? "BYOK Unlimited" : `${tokensRemaining.toLocaleString()}t left`}
                 onStop={stopProcessing} isProcessing={isProcessing} onProcess={async (prompt, media) => {
                 prompt = prompt.replace(/(^|;\s*|\bthen\s+)at (app|system)\s+/gi, "$1@$2 ");
@@ -1802,7 +1803,6 @@ export function App() {
                 await processPrompt(prompt, undefined, media);
               }} disabled={isProcessing} />
               <p className="composer-note">Kortexa can make mistakes. Check anything that matters.</p>
-              {!activeConversation && mode === "student" && <TodayCards data={todayData} variant="strip" actions={todayActions} />}
             </div>}
           </div>
           <MobileTabBar active={mobileTab} onSelect={tab => {
