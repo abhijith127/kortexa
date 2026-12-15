@@ -51,6 +51,7 @@ import "./styles/glass-system.css";
 import "./styles/craft.css";
 import "./styles/liquid-glass-pro.css";
 import "./styles/kortexa-v2.css";
+import "./styles/agent.css";
 
 applyTheme();
 watchSystemTheme();

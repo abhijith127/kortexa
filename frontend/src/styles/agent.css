@@ -1,0 +1,124 @@
+/* Agent run states. Motion: 100/150/200/300ms, transform and opacity only. */
+html body .agent-working { display: grid; gap: 10px; }
+.agent-working-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.agent-working-head time { color: var(--text-tertiary, rgb(245 246 250 / .45)); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.agent-working-route { padding: 2px 8px; border: 1px solid var(--glass-border, rgb(255 255 255 / .09)); border-radius: 999px; color: var(--text-secondary); font-size: .7rem; }
+.agent-working-route.is-zero { color: var(--success, #4ade80); }
+.agent-working .craft-skeleton { width: min(420px, 100%); }
+
+.agent-done { display: inline-flex; align-items: center; gap: 4px; color: var(--success, #4ade80); font-size: .72rem; font-weight: 600; }
+
+html body .agent-steps summary { justify-content: flex-start; gap: 8px; }
+.agent-steps-count { padding: 0 6px; border-radius: 999px; background: rgb(255 255 255 / .08); font-variant-numeric: tabular-nums; }
+.agent-steps-chevron { margin-left: auto; font-style: normal; transition: transform 200ms cubic-bezier(.16, 1, .3, 1); }
+.agent-steps[open] .agent-steps-chevron { transform: rotate(90deg); }
+.agent-steps[open] li { animation: agent-row-in 200ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--step, 0) * 30ms); }
+@keyframes agent-row-in { from { opacity: 0; transform: translateY(-4px); } }
+
+.agent-feedback { display: inline-flex; gap: 2px; }
+.agent-feedback button { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--text-secondary); cursor: pointer; }
+.agent-feedback button[aria-pressed="true"] { background: rgb(139 124 255 / .18); color: var(--text-primary); }
+.agent-feedback button[aria-pressed="true"] svg { animation: agent-rate 200ms cubic-bezier(.16, 1, .3, 1); }
+@keyframes agent-rate { from { transform: scale(.7); } }
+@media (hover: hover) { .agent-feedback button:hover { color: var(--text-primary); background: rgb(255 255 255 / .07); } }
+
+/* Approval card: Deny sits away from the two Allow buttons. */
+.action-gate-target { margin: 0 0 14px; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+body .action-gate-panel footer button[data-choice="deny"] { margin-right: auto; }
+body .action-gate-panel footer button[data-choice="once"] { border-color: transparent; background: var(--accent-primary, #8b7cff); color: #0b0d18; font-weight: 700; }
+.action-notice[data-tone="ok"] { color: var(--success, #4ade80); }
+.action-notice[data-tone="error"] { color: #fca5a5; }
+
+/* Command palette: opens from its trigger, one highlight slides between rows. */
+html body .command-palette { animation: agent-palette-in 200ms cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes agent-palette-in { from { opacity: 0; transform: scale(.96); } }
+html body .command-palette-list { position: relative; }
+.command-palette-highlight { position: absolute; z-index: 0; top: 0; border-radius: 10px; background: rgb(139 124 255 / .18); pointer-events: none; transition: transform 150ms cubic-bezier(.16, 1, .3, 1); }
+html body .command-palette-list > button { position: relative; z-index: 1; }
+html body .command-palette-list > button.is-active { background: transparent; }
+.command-palette-empty { display: grid; gap: 8px; padding: 10px; color: var(--text-secondary); font-size: .82rem; }
+.command-palette-empty p { margin: 0; overflow-wrap: anywhere; }
+
+/* Attach menu unfolds out of the plus button. */
+.shared-attach > button[aria-expanded] { transition: transform 200ms cubic-bezier(.16, 1, .3, 1); }
+.shared-attach > button[aria-expanded="true"] { transform: rotate(45deg); }
+html body .shared-attach-menu { transform-origin: bottom left; animation: agent-unfold 200ms cubic-bezier(.16, 1, .3, 1) both; }
+.shared-attach-menu > button { animation: agent-item-in 200ms cubic-bezier(.16, 1, .3, 1) both; }
+.shared-attach-menu > button:nth-last-child(2) { animation-delay: 30ms; }
+.shared-attach-menu > button:nth-last-child(3) { animation-delay: 60ms; }
+.shared-attach-menu > button:nth-last-child(4) { animation-delay: 90ms; }
+@keyframes agent-unfold { from { opacity: 0; transform: scale(.96); } }
+@keyframes agent-item-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-steps[open] li, .agent-feedback svg, html body .command-palette, html body .shared-attach-menu, .shared-attach-menu > button { animation: none !important; }
+  .agent-steps-chevron, .command-palette-highlight, .shared-attach > button { transition: none !important; }
+}
+:root.reduce-motion :is(.agent-steps li, .agent-feedback svg, .command-palette, .shared-attach-menu, .shared-attach-menu > button) { animation: none !important; }
+:root.reduce-motion :is(.agent-steps-chevron, .command-palette-highlight, .shared-attach > button) { transition: none !important; }
+
+/* A streamed answer is already on screen: do not wipe it in again. */
+html body .chat-turn .assistant-message.was-streamed { animation: none; }
+
+/* ---------- Answers as text on the page, not boxes ---------- */
+html body .chat-turn .message-group.is-assistant .assistant-message:not(.is-error) {
+  padding: 2px 0 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none;
+}
+html body .chat-turn .assistant-message:not(.is-error)::before, html body .chat-turn .assistant-message:not(.is-error)::after,
+html body .chat-turn :is(.assistant-message, .agent-working) .output-card::before, html body .chat-turn :is(.assistant-message, .agent-working) .output-card::after { display: none; }
+html body .chat-turn .assistant-message:not(.is-error) .assistant-mark { display: none; }
+html body .chat-turn :is(.assistant-message, .agent-working) .agent-steps { margin-left: 0; }
+html body .chat-turn :is(.assistant-message, .agent-working) .output-card {
+  padding: 0 0 6px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none;
+}
+html body .chat-turn :is(.assistant-message, .agent-working) .output-card.text-blue-400 > .output-card-header { display: none; }
+html body .chat-turn :is(.assistant-message, .agent-working) .output-card:not(.text-blue-400) > .output-card-header { padding: 0; margin: 14px 0 4px; background: none; border: 0; }
+html body .chat-turn :is(.assistant-message, .agent-working) .output-card .output-card-title { color: var(--text-tertiary, rgb(245 246 250 / .5)); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
+html body .chat-turn :is(.assistant-message, .agent-working) .output-container { display: grid; gap: 4px; }
+html body .chat-turn :is(.assistant-message, .agent-working) :is(.output-content, .output-paragraph, .answer-markdown) { color: var(--text-primary, #ecebf1); font-size: 1rem; line-height: 1.75; max-width: 70ch; }
+html body .chat-turn :is(.assistant-message, .agent-working) .output-paragraph { margin: 0 0 .85em; text-wrap: pretty; }
+html body .chat-turn :is(.assistant-message, .agent-working) :is(.output-content ul, .output-content ol) { max-width: 70ch; }
+html body .chat-turn :is(.assistant-message, .agent-working) .verify-action { padding: 6px 0 0; border: 0; background: none; box-shadow: none; }
+html body .chat-turn :is(.assistant-message, .agent-working) .verify-action .message-actions { background: none; border: 0; padding: 0; box-shadow: none; }
+
+/* Code keeps a surface of its own, with a label and a copy button. */
+.output-code-wrap { margin: .4em 0 1em; border: 1px solid var(--glass-border, rgb(255 255 255 / .09)); border-radius: 12px; background: rgb(0 0 0 / .22); overflow: hidden; }
+.output-code-bar { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 2px 12px; border-bottom: 1px solid var(--glass-border, rgb(255 255 255 / .09)); color: var(--text-tertiary, rgb(245 246 250 / .5)); font-size: .72rem; text-transform: lowercase; }
+.output-code-wrap .output-code-block { margin: 0; border: 0; border-radius: 0; background: none; }
+
+/* Typing caret on the last line while words are still arriving. */
+.typed-answer.is-typing .output-content > :last-child::after, .typed-answer.is-typing .output-content > :is(ul, ol):last-child > li:last-child::after {
+  content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: -.16em; background: var(--accent-primary, #8b7cff); animation: agent-caret 1s steps(2, start) infinite;
+}
+@keyframes agent-caret { 50% { opacity: 0; } }
+.typed-answer:not(.is-typing) .verify-action { animation: agent-fade 200ms cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes agent-fade { from { opacity: 0; transform: translateY(4px); } }
+
+/* Live status */
+.agent-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-primary, #8b7cff); animation: agent-live 1.4s ease-in-out infinite; }
+@keyframes agent-live { 50% { opacity: .35; transform: scale(.8); } }
+.agent-working-count { color: var(--text-tertiary, rgb(245 246 250 / .45)); font-size: .72rem; font-variant-numeric: tabular-nums; }
+html body .chat-turn .agent-working { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+.agent-jump { position: fixed; z-index: 90; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--glass-border-strong, rgb(255 255 255 / .16)); border-radius: 999px; background: var(--obsidian-raised, #1a1d2b); color: var(--text-primary, #fff); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transform: translateX(-50%); animation: agent-jump-in 200ms cubic-bezier(.16, 1, .3, 1) both; box-shadow: var(--shadow-layered-md); }
+.agent-jump svg { transform: rotate(180deg); }
+@keyframes agent-jump-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+
+/* Palette leaves 20% faster than it arrives. */
+html body .command-palette-backdrop[data-closing] { opacity: 0; transition: opacity 160ms cubic-bezier(.7, 0, .84, 0); }
+html body .command-palette-backdrop[data-closing] .command-palette { transform: scale(.96); opacity: 0; transition: transform 160ms cubic-bezier(.7, 0, .84, 0), opacity 160ms cubic-bezier(.7, 0, .84, 0); }
+
+/* Cursor light on the login headline. */
+.cursor-light { position: relative; isolation: isolate; }
+.cursor-light-glow { position: absolute; z-index: -1; top: 0; left: 0; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgb(139 124 255 / .26), rgb(94 200 255 / .1) 45%, transparent 70%); opacity: 0; pointer-events: none; transition: opacity 300ms ease-out; will-change: transform; }
+.cursor-light-glow[data-on] { opacity: 1; }
+@media (hover: none) { .cursor-light-glow { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .agent-live-dot, .typed-answer.is-typing .output-content > :last-child::after, .agent-jump { animation: none !important; }
+  .typed-answer:not(.is-typing) .verify-action { animation: none; }
+  .cursor-light-glow { display: none; }
+}
+:root.reduce-motion :is(.agent-live-dot, .agent-jump) { animation: none !important; }
+:root.reduce-motion .cursor-light-glow { display: none; }

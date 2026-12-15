@@ -1,3 +1,4 @@
+import { streamSSE } from "hono/streaming";
 import { classifyTask, cortexPlan, answerStyle, reviewPrompt, tidyBlockMarkers } from "../cortex/taskRouter";
 import { planFor } from "../billing/router";
 import { solveMath, formatMathAnswer } from "../gates/mathEngine";
@@ -217,7 +218,37 @@ async function detectCompoundProcessRequest(
   return { segments };
 }
 
+/**
+ * Clients that accept an event stream get the answer text as it is written,
+ * followed by one `done` event with the same status and body as a JSON request.
+ * Replies that never reach a model (skills, cache, errors) are just the `done` event.
+ */
 processRouter.post("/", async (c: Context) => {
+  if (!c.req.header("Accept")?.includes("text/event-stream")) return handleProcess(c);
+  // Read the body before responding: the request stream may close once headers are sent.
+  await c.req.json().catch(() => undefined);
+  return streamSSE(c, async stream => {
+    let writes = Promise.resolve();
+    const send = (event: string, data: unknown) => {
+      writes = writes.then(() => stream.writeSSE({ event, data: JSON.stringify(data) })).catch(() => undefined);
+    };
+    const work = (async () => {
+      try {
+        const response = await handleProcess(c, text => send(text === null ? "reset" : "delta", text));
+        send("done", { status: response.status, body: await response.json() });
+      } catch (error) {
+        console.error("[POST /process] streamed request failed:", error);
+        send("done", { status: 500, body: { error: "Request could not be completed" } });
+      }
+      await writes;
+    })();
+    // Usage must still be recorded if the user presses Stop.
+    try { c.executionCtx.waitUntil(work); } catch { /* The Node dev server has no execution context. */ }
+    await work;
+  });
+});
+
+async function handleProcess(c: Context, onDelta?: (text: string | null) => void): Promise<Response> {
   let body: {
     prompt?: unknown;
     mode?: unknown;
@@ -701,6 +732,7 @@ processRouter.post("/", async (c: Context) => {
       workspaceTab,
       history,
       summary: compactedHistory ?? summary,
+      onDelta: simpleRequest && cortex.quality !== "refine" ? onDelta : undefined,
       defaultAlias: ["kortexa-fast", "kortexa-coder", "kortexa-vision", "kortexa-audio", "kortexa-image"].includes(String(body.defaultAlias))
         ? body.defaultAlias as "kortexa-fast" | "kortexa-coder" | "kortexa-vision" | "kortexa-audio" | "kortexa-image"
         : undefined,
@@ -817,7 +849,7 @@ processRouter.post("/", async (c: Context) => {
     headers: result.headers,
     cortex: { task: cortex.task, lane: cortex.lane, cap: cortex.maxTokens, reviewed, plan: userPlan, label: cortex.label },
   });
-});
+}
 
 const ocrRouter = new Hono();
 

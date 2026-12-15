@@ -48,7 +48,7 @@ Each item is mapped to Kortexa and marked:
 | 10 | Glitch | — (would hurt readability) | SKIP |
 | 11 | Burst | Confetti burst | DONE |
 | 12 | Shape transition | Composer expand notch | HAS |
-| 13 | Typewriter | Streaming output | HAS |
+| 13 | Typewriter | Chat answers now stream for real (see section 9); before this they arrived whole | DONE |
 | 14 | Motion trail | Pulse cursor | HAS |
 | 15 | Flip | — | LATER |
 | 16 | Liquid motion | Glass ripple | HAS |
@@ -167,3 +167,52 @@ dark patterns that undermine trust in a study tool.
 | Cognitive load | DONE (emoji glyphs replaced by consistent SVG icons) |
 | Default effect | HAS (AUTO model, Balanced depth) |
 | Peak-end rule | DONE (answer finishes with a check pop; milestone bursts) |
+
+## 9. Agent run pass (second pass)
+Same nine lists, applied to what an agent run feels like. Motion uses 100/150/200/300ms and
+transform/opacity only; everything honours reduced motion.
+
+| # | Feature | Where | Status |
+|---|---|---|---|
+| 1 | Live working state: shimmer label, route chip, elapsed seconds | `components/agent/AgentUI.tsx` | DONE |
+| 2 | Skeleton lines until the first text arrives, then the text itself | `WorkingState` | DONE |
+| 3 | Clean stop: partial text kept, "Stopped.", Edit prompt button; stopped turns are not counted as answers | `App.tsx` `stopProcessing` | DONE |
+| 4 | Drawn "Done" check on a fresh answer; failure keeps the existing shake and Retry | `DoneMark` | DONE |
+| 5 | Steps panel: count, rotating chevron, staggered rows | `StepsPanel.tsx` | DONE |
+| 6 | "Saved +N tokens" counts up once on a fresh answer | `CountUp` | DONE |
+| 7 | Approval card: target as the title, Deny apart from Allow, outcome shown with a check or error tone | `ActionGate.tsx` | DONE |
+| 8 | Good/bad answer buttons, stored in this browser only (not synced) | `AnswerFeedback` | DONE |
+| 9 | Command palette grows from its trigger, one highlight slides between rows, empty search offers "Ask Kortexa" | `CommandPalette.tsx` | DONE |
+| 10 | Attach button rotates to a cross and its menu unfolds | `styles/agent.css` | DONE |
+| 11 | Frost lens over the login headline (mouse only) | `FrostLens.tsx` | DONE |
+| 12 | Real answer streaming | below | DONE |
+
+### Streaming
+`POST /process` with `Accept: text/event-stream` returns `delta` events (text), a `reset` event if a
+provider fails part-way and the next one starts over, and one final `done` event carrying the same
+status and JSON body as a normal request. Without that header nothing changes.
+
+- Streamed only for providers that report token usage on streams (Groq, Google, OpenRouter, Cerebras,
+  Mistral, NVIDIA), so the quota ledger stays exact. Every other provider returns the whole answer.
+- Not streamed: compound questions, Council, and "refine" answers, which are reworked after the draft.
+- A stream that errors or ends without a finish marker is a provider failure, so a cut-off answer is
+  never cached as complete.
+- Tests: `gates/providerStream.test.ts`, `router/processStream.test.ts`, `lib/processStream.test.ts`.
+
+## 10. Answer style and agent polish (third pass)
+Sources: design terms, animation, background and AI-trend lists.
+
+- **Answers are text on the page**, not boxes: no card, border or "Answer" header; code and tables keep a surface.
+  Lines are capped near 70 characters with balanced wrapping (`styles/agent.css`).
+- **Typing effect everywhere**: `useTypewriter` reveals fresh answers word by word with a caret; streamed
+  text goes through the same typer so lists, code and maths build up live. Click or Esc skips to the end.
+  The action row fades in after the last word. Reduced motion shows the answer at once.
+- **Intro plays once per account**, on the first arrival in the workspace (`kortexa-intro-seen:<account>` in
+  local storage). It never plays on the login page or after later sign-ins; Replay stays in the top bar.
+- **Login**: the frost lens is gone; a soft light follows the cursor behind the headline (`CursorLight`).
+- **Agent**: Esc stops a run, ↑ in an empty composer recalls the last prompt, "Jump to latest" appears when
+  you scroll away from a streaming answer, honest wait messages at 8s and 20s, a live dot with a running
+  token estimate, code blocks with a language label and Copy, palette combobox semantics and a 160ms exit
+  (20% quicker than its 200ms entrance), and the tab title shows "Writing…" then "Answer ready".
+- Already in place, so unchanged: safe-area padding on the phone tab bar.
+- Skipped on purpose: dithering, ASCII, cream and pixel-loader looks (decoration, no job in a work tool).

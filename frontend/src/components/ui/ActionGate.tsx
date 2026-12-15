@@ -74,7 +74,9 @@ async function callBridge(action: Extract<LocalAction, { kind: "bridge" }>) {
 export function useActionGate(plan: "free" | "pro" | "max" = "free") {
   const [action, setAction] = useState<LocalAction>();
   const [bridgeState, setBridgeState] = useState<"idle" | "checking" | "online" | "unavailable">("idle");
-  const [notice, setNotice] = useState("");
+  const [notice, setText] = useState("");
+  const [noticeTone, setTone] = useState<"info" | "ok" | "error">("info");
+  const setNotice = (text: string, tone: "info" | "ok" | "error" = "info") => { setText(text); setTone(tone); };
   const approved = useRef(new Set<string>());
 
   async function execute(next: LocalAction) {
@@ -87,7 +89,7 @@ export function useActionGate(plan: "free" | "pro" | "max" = "free") {
     kortiEvent("action-checkpoint", next.target);
     setNotice(next.kind === "launch" ? `Launch requested for ${next.target}. Your browser or OS handles the handoff.` : "Checking the local App Bridge…");
     try {
-      if (next.kind === "bridge") { setBridgeState("checking"); setNotice(await callBridge(next)); setBridgeState("online"); }
+      if (next.kind === "bridge") { setBridgeState("checking"); setNotice(await callBridge(next), "ok"); setBridgeState("online"); }
       else {
         // A native protocol navigation cannot confirm the external app opened.
         const link = document.createElement("a");
@@ -100,13 +102,14 @@ export function useActionGate(plan: "free" | "pro" | "max" = "free") {
     } catch (error) {
       if (next.kind === "bridge") setBridgeState("unavailable");
       setNotice(error instanceof TypeError ? "Could not reach the App Bridge on localhost." :
-        error instanceof Error ? error.message : "The action could not be completed.");
+        error instanceof Error ? error.message : "The action could not be completed.", "error");
     }
   }
 
   return {
     action,
     notice,
+    noticeTone,
     bridgeState,
     request(prompt: string) {
       if (!/^\s*@(app|system)\b/i.test(prompt)) return false;
@@ -147,12 +150,12 @@ export function ActionGate({ action, decide }: { action: LocalAction; decide: Re
       event.preventDefault();
       buttons[(current + buttons.length + (event.shiftKey ? -1 : 1)) % buttons.length]?.focus();
     }}>
-    <h2 id="action-gate-title">Action Gate</h2>
+    <h2 id="action-gate-title">Allow this action?</h2>
+    <p className="action-gate-target">{action.target}</p>
     <dl><dt>Action</dt><dd>{action.kind === "launch" ? "Request OS app launch" : `Call MCP ${action.tool}`}</dd>
-      <dt>Target</dt><dd>{action.target}</dd>
       <dt>Exact request</dt><dd><code>{action.kind === "launch" ? action.url : `${bridgeEndpoint} · tools/call(${action.tool}, ${JSON.stringify(action.args)})`}</code></dd>
       <dt>Session scope</dt><dd>This exact request during the current signed-in session.</dd></dl>
-    <footer><button type="button" onClick={() => decide("deny")}>Deny</button><button type="button" onClick={() => decide("once")}>Allow Once</button>
-      <button type="button" onClick={() => decide("session")}>Allow for Session</button></footer>
+    <footer><button type="button" data-choice="deny" onClick={() => decide("deny")}>Deny</button><button type="button" data-choice="once" onClick={() => decide("once")}>Allow once</button>
+      <button type="button" data-choice="session" onClick={() => decide("session")}>Allow for session</button></footer>
   </section></div>, document.body);
 }

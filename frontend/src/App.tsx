@@ -13,7 +13,7 @@ import { kortiEvent } from "./components/ui/kortiEvents";
 import { mindspaceLabel } from "./components/ui/mindspaceLabels";
 import { ActionGate, useActionGate } from "./components/ui/ActionGate";
 import { byokProviderName } from "./components/BYOKModal";
-import { BootSequence, introSessionKey, oauthPortalKey } from "./components/ui/KortexaOsBootTransition";
+import { BootSequence } from "./components/ui/KortexaOsBootTransition";
 import { HeaderSlider, TopBar } from "./components/layout/TopBar";
 import { isLocalTextTask, runLocalTextTask } from "./localAi";
 import { lazy, Suspense, useEffect, useCallback, useMemo, useRef, useState } from "react";
@@ -29,6 +29,9 @@ import { getAgentTemplates } from "./agentTemplates";
 import { MemoryChips } from "./components/MemoryChips";
 import { ProactiveNudgeCard } from "./components/ProactiveNudgeCard";
 import { StepsPanel } from "./components/StepsPanel";
+import { answerKey, AnswerFeedback, CountUp, DoneMark, JumpToLatest, WorkingState } from "./components/agent/AgentUI";
+import { readProcessStream } from "./lib/processStream";
+import { previewRoute } from "./lib/routePreview";
 import { SourceTag } from "./components/SourceTag";
 import { WeeklyRecapCard } from "./components/WeeklyRecapCard";
 import { StudyStreakIndicator } from "./components/StudyStreakIndicator";
@@ -85,9 +88,12 @@ function readWorkspacePreferences(): WorkspacePreferences {
   catch { return {}; }
 }
 type PipeBlock = { type: "AIM" | "ALGO" | "CODE" | "VIVA" | "SLIDE" | "DEF" | "RULE" | "EX"; content: string };
+const stoppedNote = "Stopped.";
+
 type ChatTurn = {
   prompt: string;
   output: string;
+  stopped?: boolean;
   cacheKey: string | null;
   provider?: string;
   model?: string;
@@ -144,6 +150,8 @@ function parseSavedConversations(raw: string | null): Conversation[] {
 }
 
 interface KortexaResponse {
+  /** Set on this device when the text was already shown as it arrived. */
+  streamed?: boolean;
   result: string;
   /** Kortexa Cortex routing decision (task, lane, output cap, reviewed). */
   cortex?: { task: string; lane: string; cap: number; reviewed: boolean; plan: string; label: string };
@@ -334,26 +342,19 @@ export function App() {
     };
   }, [accountId]);
   const [showStudio, setShowStudio] = useState(false);
-  const booted = useRef(new Set<string>());
+  // The intro plays once per account, on the first arrival in the workspace. It is remembered on this
+  // device, so later sign-ins and refreshes skip it; Replay in the top bar still shows it.
+  const introChecked = useRef<string | null>(null);
   useEffect(() => {
-    if (authLoading) return;
-    function showIntroOnce(key: string, onOAuthReturn = false) {
-      if (booted.current.has(key)) return;
-      booted.current.add(key);
-      try {
-        const returned = onOAuthReturn && sessionStorage.getItem(oauthPortalKey);
-        if (returned) sessionStorage.removeItem(oauthPortalKey);
-        if (!returned && sessionStorage.getItem(key)) return;
-        sessionStorage.setItem(key, "1");
-      } catch { /* The intro can still run once during this visit. */ }
-      setShowOsIntro(true);
-    }
-    if (!accountId) showIntroOnce(introSessionKey);
-    else {
-      showIntroOnce(`${introSessionKey}:workspace:${accountId}`, true);
-      if (showStudio) showIntroOnce(`${introSessionKey}:forge:${accountId}`);
-    }
-  }, [accountId, authLoading, showStudio]);
+    if (authLoading || !accountId || introChecked.current === accountId) return;
+    introChecked.current = accountId;
+    const key = `kortexa-intro-seen:${accountId}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch { /* Without storage it plays once per page load. */ }
+    setShowOsIntro(true);
+  }, [accountId, authLoading]);
   const [chatLayout, setChatLayout] = useState<ChatLayout>("auto");
   const wideWorkspace = useWideWorkspace();
   const [studioArtifact, setStudioArtifact] = useState("");
@@ -413,6 +414,15 @@ export function App() {
   const activeAuthUserIdRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const requestAbortRef = useRef<AbortController | null>(null);
+  const [streamText, setStreamText] = useState("");
+  const streamTextRef = useRef("");
+  const streamTimerRef = useRef(0);
+  const showStreamText = useCallback((text: string) => {
+    streamTextRef.current = text;
+    if (!text) { window.clearTimeout(streamTimerRef.current); streamTimerRef.current = 0; setStreamText(""); return; }
+    // One paint per 60ms keeps a fast stream from re-rendering the workspace for every token.
+    streamTimerRef.current ||= window.setTimeout(() => { streamTimerRef.current = 0; setStreamText(streamTextRef.current); }, 60);
+  }, []);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const tiltHover = useTiltHover();
 
@@ -847,6 +857,7 @@ export function App() {
     setActiveConversationId(conversationId);
     setSidebarOpen(false);
     setIsProcessing(true);
+    showStreamText("");
     setAgentActionLabel(/(?:^|\s)@attendance(?:\s|$)/.test(prompt) ? "Attendance Guard · 0t" : /(?:^|\s)@cgpa(?:\s|$)/.test(prompt) ? "CGPA Calculator · 0t" : /(?:^|\s)@(?:math|study-cards)(?:\s|$)/.test(prompt) ? "Deterministic skill · 0t" : describeAgentAction(prompt));
     setResponse(null);
     setConversations(current => {
@@ -936,12 +947,15 @@ export function App() {
         const response = await apiFetch("/api/process", {
           method: "POST",
           signal: requestAbort.signal,
-          headers: { "Content-Type": "application/json", ...byokHeaders },
+          headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...byokHeaders },
           body: JSON.stringify({ prompt: text, mode, responseDepth, history: historyPayload, defaultAlias, documentText, deterministicMath,
             ...(import.meta.env.DEV && localStorage.getItem("kortexa-dev-trace") === "1" ? { debugTrace: true } : {}) }),
         });
-        if (!response.ok) throw new Error(await readApiError(response, "Request failed"));
-        return readApiJson<KortexaResponse>(response);
+        const answer = await readProcessStream(response, partial => {
+          if (requestId === requestSequenceRef.current) showStreamText(partial);
+        });
+        if (!answer.ok) throw new Error(await readApiError(answer, "Request failed"));
+        return readApiJson<KortexaResponse>(answer);
       };
 
       let data: KortexaResponse;
@@ -1003,6 +1017,7 @@ export function App() {
       if (data.trace && import.meta.env.DEV) console.info("[Kortexa trace]", data.trace);
       if (requestId !== requestSequenceRef.current || requestUserId !== activeAuthUserIdRef.current) return;
 
+      data.streamed = Boolean(streamTextRef.current);
       if (data.tokensUsed === 0 && (data.provider === "deterministic" || data.provider === "cache")) pulseZeroToken();
       setResponse(data);
       const resolvedCacheKey = data.provider === "deterministic"
@@ -1127,12 +1142,51 @@ export function App() {
     requestAbortRef.current?.abort();
     requestAbortRef.current = null;
     setIsProcessing(false);
+    // Keep whatever had already arrived, so stopping never throws work away.
+    const partial = streamTextRef.current.trim();
+    showStreamText("");
     if (activeConversationId) {
       setConversations(current => current.map(conversation => conversation.id === activeConversationId
-        ? { ...conversation, turns: conversation.turns.map((turn, index) => index === conversation.turns.length - 1 && !turn.output ? { ...turn, output: "I stopped that response. You can send another prompt to continue." } : turn) }
+        ? { ...conversation, turns: conversation.turns.map((turn, index) => index === conversation.turns.length - 1 && !turn.output
+          ? { ...turn, stopped: true, output: partial ? `${partial}\n\n${stoppedNote}` : stoppedNote } : turn) }
         : conversation));
     }
   };
+
+  // Esc stops a running answer (unless a dialog has the focus), and the tab title says how it is going.
+  const stopRef = useRef(stopProcessing);
+  stopRef.current = stopProcessing;
+  useEffect(() => {
+    if (!isProcessing) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[role="dialog"]')) stopRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isProcessing]);
+  const wasProcessing = useRef(false);
+  useEffect(() => {
+    const base = "Kortexa — Agent workspace";
+    if (isProcessing) { wasProcessing.current = true; document.title = `Writing… · ${base}`; return; }
+    if (wasProcessing.current && document.hidden) {
+      document.title = `Answer ready · ${base}`;
+      const restore = () => { if (!document.hidden) { document.title = base; document.removeEventListener("visibilitychange", restore); } };
+      document.addEventListener("visibilitychange", restore);
+      wasProcessing.current = false;
+      return () => document.removeEventListener("visibilitychange", restore);
+    }
+    wasProcessing.current = false;
+    document.title = base;
+  }, [isProcessing]);
+  // Arrow-up in an empty composer brings back the last thing you asked.
+  useEffect(() => {
+    const recall = () => {
+      const last = activeConversation?.turns.at(-1)?.prompt?.replace(/\n\[Attachment: .*\]$/, "");
+      if (last) window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: last }));
+    };
+    window.addEventListener("prompt-recall", recall);
+    return () => window.removeEventListener("prompt-recall", recall);
+  }, [activeConversation]);
 
   const selectConversation = (conversation: Conversation) => {
     setMobileTab("chat");
@@ -1604,8 +1658,7 @@ export function App() {
           {/* Content Area */}
           <div className="workspace-content glass-workspace-content">
             {creations.job && <CreationProgress job={creations.job} />}
-            {actionGate.notice && <div className="edge-health action-notice" role="status">{actionGate.notice}</div>}
-            {!showStudio && isProcessing && agentActionLabel && <StatusChip className="workspace-telemetry" role="status">{agentActionLabel}</StatusChip>}
+            {actionGate.notice && <div className="edge-health action-notice" data-tone={actionGate.noticeTone} role="status">{actionGate.noticeTone === "ok" && <span aria-hidden="true">✓ </span>}{actionGate.notice}</div>}
             {!showStudio && mode === "student" && nudges[0] && <ProactiveNudgeCard nudge={nudges[0]} onDismiss={dismissMemory} />}
             {!showStudio && mobileTab === "today" ? (
               <TodayCards data={todayData} variant="full" actions={todayActions} />
@@ -1648,8 +1701,13 @@ export function App() {
                             ? `${modelLabel} · usage not reported`
                             : null;
 
+                    const isLast = index === activeConversation.turns.length - 1;
+                    const isFailed = turn.output.startsWith("I couldn't complete that request.");
+                    const isFresh = !isFailed && !turn.stopped && response?.result === turn.output && isLast;
                     const answerActions = <div className="message-actions">
                       <CopyButton text={turn.output} className="glass-button glass-ghost" />
+                      {turn.stopped && <GhostButton onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: turn.prompt }))}>Edit prompt</GhostButton>}
+                      {!isFailed && !turn.stopped && <AnswerFeedback userId={session.user.id} answerKey={answerKey(activeConversation.id, index, turn.output)} />}
                       <GhostButton disabled={isProcessing} onClick={() => void processPrompt(turn.prompt)}>{turn.output.startsWith("I couldn't complete that request.") ? "Retry" : "Regenerate"}</GhostButton>
                     </div>;
                     return (
@@ -1667,7 +1725,8 @@ export function App() {
                           <div className="message-group-meta">
                             <span className="message-role-label">Kortexa</span>
                             {resolvedLayout.layout === "cockpit" && turn.tokensUsed !== undefined && <span className="message-meta-badge">Tokens Used: {turn.tokensUsed}</span>}
-                            {turn.tokensSaved !== undefined && turn.tokensSaved > 0 && <span className="message-meta-badge is-zero token-receipt" data-fresh={response?.result === turn.output || undefined}>⚡ 0t · Saved +{turn.tokensSaved.toLocaleString()}t</span>}
+                            {turn.tokensSaved !== undefined && turn.tokensSaved > 0 && <span className="message-meta-badge is-zero token-receipt" data-fresh={response?.result === turn.output || undefined}>⚡ 0t · Saved +<CountUp value={turn.tokensSaved} active={isFresh} />t</span>}
+                            {isFresh && <DoneMark />}
                             {metaLabel && (
                               <StatusChip className={`message-meta-badge route-chip ${isZeroToken ? "is-zero" : ""}`} title={isZeroToken ? "Answered without spending AI tokens" : "Answered by an AI model"}>
                                 {metaLabel}
@@ -1675,30 +1734,27 @@ export function App() {
                             )}
                           </div>
                           {turn.output ? (
-                            <AnswerCard className={turn.output.startsWith("I couldn't complete that request.") ? "assistant-message is-error" : "assistant-message"}>
+                            <AnswerCard className={turn.output.startsWith("I couldn't complete that request.") ? "assistant-message is-error" : `assistant-message${isFresh && response?.streamed ? " was-streamed" : ""}`}>
                               <div className="assistant-mark">k</div>
                               <StepsPanel steps={turn.steps || (response?.result === turn.output ? response.steps || [] : [])} />
                               {turn.output.startsWith("I couldn't complete that request.") ? <><p role="alert">{turn.output}</p>{answerActions}</> : response?.result === turn.output
-                                ? <StreamingOutput output={turn.output} blocks={response.blocks || parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />
+                                ? <StreamingOutput animate={!response.streamed} output={turn.output} blocks={response.blocks || parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />
                                 : <OutputRenderer output={turn.output} blocks={parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />}
                               {(turn.sourceLabel || (response?.result === turn.output ? response.sourceLabel : undefined)) && <SourceTag source={turn.sourceLabel || response!.sourceLabel!} />}
                             </AnswerCard>
                           ) : null}
-                          {turn.output && index === activeConversation.turns.length - 1 && !isProcessing && !turn.output.startsWith("I couldn't complete that request.") ? (
+                          {turn.output && !turn.stopped && isLast && !isProcessing && !isFailed ? (
                             <NextSteps key={turn.prompt} prompt={turn.prompt} plan={plan.plan} tokensUsed={turn.tokensUsed} cap={turn.cap} onAsk={next => void processPrompt(next)} />
                           ) : null}
-                          {!turn.output && (
-                            <div className="assistant-thinking" role="status">
-                              <span className="glass-inline-mascot korti"><Mascot state="thinking" /></span>
-                              <span className="glass-thinking">Thinking…</span>
-                            </div>
-                          )}
+                          {!turn.output && (isProcessing && isLast
+                            ? <WorkingState label={agentActionLabel} route={previewRoute(turn.prompt, responseDepth, activeAlias)} partial={streamText} />
+                            : <div className="message-actions"><span role="status">No answer was saved.</span><GhostButton disabled={isProcessing} onClick={() => void processPrompt(turn.prompt)}>Retry</GhostButton></div>)}
                         </div>
                       </article>
                     );
                   })}
                   {activeConversation.turns.length > 1 && (() => {
-                    const answered = activeConversation.turns.filter(turn => turn.output);
+                    const answered = activeConversation.turns.filter(turn => turn.output && !turn.stopped);
                     const zero = answered.filter(turn => turn.provider === "deterministic" || turn.provider === "cache" || turn.provider === "browser" || turn.tokensUsed === 0).length;
                     const spent = answered.reduce((sum, turn) => sum + (turn.tokensUsed ?? 0), 0);
                     const saved = answered.reduce((sum, turn) => sum + (turn.tokensSaved ?? 0), 0);
@@ -1710,6 +1766,7 @@ export function App() {
                     </p>;
                   })()}
                   <div className="thread-end" ref={threadEndRef} />
+                  <JumpToLatest active={isProcessing} target={threadEndRef} />
                   <SelectionAsk onAsk={next => void processPrompt(next)} />
                 </div>
               )}
@@ -1832,7 +1889,7 @@ export function App() {
           }}
         />
       )}
-      {showCommandPalette && <CommandPalette
+      {showCommandPalette && <CommandPalette onAsk={prompt => { setShowStudio(false); void processPrompt(prompt); }}
         conversations={conversations}
         actions={[
           { label: "Open Mindspace", run: () => setShowStudio(false) },

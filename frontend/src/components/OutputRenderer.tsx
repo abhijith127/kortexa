@@ -238,7 +238,7 @@ function renderAIMContent(content: string, sequence?: RevealSequence): JSX.Eleme
       const code: string[] = [];
       while (index < lines.length && !lines[index].trim().startsWith(fenced[1])) code.push(lines[index++]);
       if (index < lines.length) index++;
-      result.push(<pre key={key} className="output-code-block"><code>{code.join("\n")}</code></pre>);
+      result.push(<CodeFence key={key} code={code.join("\n")} language={fenced[2]} />);
     } else if (line.includes("|") && tableRule.test(lines[index] ?? "")) {
       index++;
       const headers = cells(line);
@@ -266,6 +266,13 @@ function renderAIMContent(content: string, sequence?: RevealSequence): JSX.Eleme
     }
   }
   return <>{result}</>;
+}
+
+function CodeFence({ code, language }: { code: string; language: string }) {
+  return <div className="output-code-wrap">
+    <div className="output-code-bar"><span>{language || "code"}</span><CopyButton text={code} label="Copy code" className="copy-button" /></div>
+    <pre className="output-code-block"><code>{code}</code></pre>
+  </div>;
 }
 
 function renderLine(line: string, sequence?: RevealSequence): JSX.Element {

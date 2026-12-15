@@ -626,6 +626,11 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
                   commands.update(agent.idea, agent.idea.length);
                   return;
                 }
+                if (event.key === "ArrowUp" && !input && !isProcessing) {
+                  event.preventDefault();
+                  window.dispatchEvent(new Event("prompt-recall"));
+                  return;
+                }
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
                   void handleSend();
