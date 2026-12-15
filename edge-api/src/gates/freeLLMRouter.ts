@@ -559,8 +559,11 @@ export class FreeLLMRouter {
       temperature?: number;
       history?: HistoryMessage[];
       suppressThinking?: boolean;
+      /** Replaces the chat answer-format prompt, e.g. for code that must come back as plain source. */
+      systemPrompt?: string;
     } = {}
   ): Promise<LLMResponse> {
+    const systemPrompt = options.systemPrompt ?? KORTEXA_SYSTEM_PROMPT;
     try {
       const headers: Record<string, string> = {
         "Authorization": `Bearer ${provider.apiKey}`,
@@ -585,7 +588,7 @@ export class FreeLLMRouter {
             body: JSON.stringify({
               model,
               messages: [
-                { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+                { role: "system", content: systemPrompt },
                 ...historyMessages,
                 { role: "user", content: prompt },
               ],
@@ -629,7 +632,7 @@ export class FreeLLMRouter {
               method: "POST",
               headers,
               body: JSON.stringify({
-                systemInstruction: { parts: [{ text: KORTEXA_SYSTEM_PROMPT }] },
+                systemInstruction: { parts: [{ text: systemPrompt }] },
                 contents: geminiContents,
                 generationConfig: {
                   maxOutputTokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
@@ -666,7 +669,7 @@ export class FreeLLMRouter {
             body: JSON.stringify({
               model,
               messages: [
-                { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+                { role: "system", content: systemPrompt },
                 ...historyMessages,
                 { role: "user", content: prompt },
               ],
@@ -694,7 +697,7 @@ export class FreeLLMRouter {
           response = await fetch(`${provider.baseUrl}/messages`, {
             method: "POST",
             headers,
-            body: JSON.stringify({ model, system: KORTEXA_SYSTEM_PROMPT, max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
+            body: JSON.stringify({ model, system: systemPrompt, max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
               messages: [...historyMessages, { role: "user", content: prompt }] }),
           });
           if (response.ok) {
@@ -711,7 +714,7 @@ export class FreeLLMRouter {
           }
           const workerResult = await workerAi.run(model, {
             messages: [
-              { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+              { role: "system", content: systemPrompt },
               ...historyMessages,
               { role: "user", content: prompt },
             ],
@@ -777,6 +780,7 @@ export class FreeLLMRouter {
       history?: HistoryMessage[];
       summary?: string;
       defaultAlias?: "kortexa-fast" | "kortexa-coder" | "kortexa-vision" | "kortexa-audio" | "kortexa-image";
+      systemPrompt?: string;
     } = {}
   ): Promise<{
     output: string;
@@ -896,6 +900,7 @@ export class FreeLLMRouter {
           temperature: options.temperature,
           history: compacted ? [{ role: "user", content: compacted }, ...recentMessages] : recentMessages,
           suppressThinking,
+          systemPrompt: options.systemPrompt,
         });
 
         if (response.success) {
@@ -929,7 +934,9 @@ export class FreeLLMRouter {
             output: response.output,
             attempts,
             usage: response.usage,
-            headers: response.headers,
+            // Only rate-limit hints leave the server: provider cookies, request ids and
+            // infrastructure headers stay here.
+            headers: publicRateHeaders(response.headers),
             provider: provider.id,
             model,
             alias: task.type === "explain" ? "kortexa-fast" : `kortexa-${task.type}` as keyof typeof VIRTUAL_TASK_ALIASES,
@@ -992,4 +999,10 @@ export class FreeLLMRouter {
       };
     });
   }
+}
+
+export function publicRateHeaders(headers?: Record<string, string>): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  const kept = Object.entries(headers).filter(([name]) => /^x-ratelimit-(?:limit|remaining|reset)-(?:requests|tokens)$/i.test(name));
+  return kept.length ? Object.fromEntries(kept) : undefined;
 }

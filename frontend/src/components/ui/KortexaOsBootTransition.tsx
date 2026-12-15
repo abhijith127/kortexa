@@ -1,4 +1,4 @@
-import SkandoCinematic from "./SkandoCinematic";
+import IntroFilm from "./IntroFilm";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -79,6 +79,6 @@ export function BootSequence({ onClose, size = "fullscreen", duration = 2200 }: 
   return createPortal(<div className="glass-boot-overlay" role="dialog" aria-modal="true" aria-label="Skando Awakens"
     data-still={still || undefined} data-leaving={leaving || undefined}>
     <GhostButton ref={close} className="glass-boot-skip" onClick={() => setLeaving(true)}>Skip intro</GhostButton>
-    <SkandoCinematic still={still} leaving={leaving} onEnd={end} />
+    <IntroFilm still={still} leaving={leaving} onEnd={end} />
   </div>, document.body);
 }

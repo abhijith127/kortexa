@@ -5,6 +5,7 @@ import { AuthScreen } from "../components/AuthScreen";
 import { GlassCard, GhostButton, SegmentedControl, TransitionContent } from "../components/ui/Glass";
 import { BootSequence } from "../components/ui/KortexaOsBootTransition";
 import "./login.css";
+import { PricingSection } from "../billing/Pricing";
 
 const chapters = [
   { value: "brand", label: "Kortexa" },
@@ -72,5 +73,8 @@ function LoginShowcase() {
 }
 
 export default function Login({ initialError }: { initialError?: string }) {
-  return <AuthScreen initialError={initialError} showcase={<LoginShowcase />} />;
+  return <>
+    <AuthScreen initialError={initialError} showcase={<LoginShowcase />} />
+    <PricingSection />
+  </>;
 }

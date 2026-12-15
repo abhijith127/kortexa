@@ -1,3 +1,4 @@
+import { requestUpgrade } from "../../billing/usePlan";
 import { kortiEvent } from "./kortiEvents";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -70,13 +71,19 @@ async function callBridge(action: Extract<LocalAction, { kind: "bridge" }>) {
   return `App Bridge returned success for ${action.tool}.`;
 }
 
-export function useActionGate() {
+export function useActionGate(plan: "free" | "pro" | "max" = "free") {
   const [action, setAction] = useState<LocalAction>();
   const [bridgeState, setBridgeState] = useState<"idle" | "checking" | "online" | "unavailable">("idle");
   const [notice, setNotice] = useState("");
   const approved = useRef(new Set<string>());
 
   async function execute(next: LocalAction) {
+    // Acting in local apps through the App Bridge is part of Kortexa Max.
+    if (next.kind === "bridge" && plan !== "max") {
+      setNotice("The App Bridge is part of Kortexa Max.");
+      requestUpgrade({ feature: "agent_bridge", plan: "max" });
+      return;
+    }
     kortiEvent("action-checkpoint", next.target);
     setNotice(next.kind === "launch" ? `Launch requested for ${next.target}. Your browser or OS handles the handoff.` : "Checking the local App Bridge…");
     try {

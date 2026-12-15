@@ -6,7 +6,7 @@ import { ShortcutSheet } from "./components/ui/WorkspaceFeedback";
 import { parseAnswerBlocks } from "./lib/answerBlocks";
 import { LivingBackground } from "./components/ui/LivingBackground";
 import { AnswerCard, GlassPanel, GhostButton, GradientHeading, PrimaryButton, Pill, SegmentedControl, StatusChip } from "./components/ui/Glass";
-import { transitionGlass } from "./components/ui/glassMotion";
+import { transitionGlass, morphTransition, morphIntoDialog, morphBack } from "./components/ui/glassMotion";
 import type { CSSProperties } from "react";
 import { Mascot } from "./components/ui/KortiCompanion";
 import { kortiEvent } from "./components/ui/kortiEvents";
@@ -39,12 +39,23 @@ import { useStudentMemories } from "./hooks/useStudentMemories";
 import { useStudyActivity } from "./hooks/useStudyActivity";
 import { useTiltHover } from "./hooks/useTiltHover";
 import Chat, { ChatLayoutSwitcher } from "./pages/Chat";
+import { classifyTask, layoutForTask, layoutName, useWideWorkspace, usePhone } from "./lib/taskLayout";
+import { NextSteps } from "./components/NextSteps";
+import { SelectionAsk } from "./components/SelectionAsk";
+import { TodayCards, type TodayData } from "./components/v2/TodayCards";
+import { HomeHero, MobileTabBar, SuggestionChips, UsageCard, type MobileTab } from "./components/v2/V2Shell";
+import { addTombstone, applySettings, mergeConversations, pullSync, pushSync, readSettings, readTombstones, removeTombstone } from "./lib/accountSync";
 import type { ChatLayout } from "./pages/Chat";
 import { useEdgeHealth } from "./components/ui/EdgeHealth";
 import { offlineSkill } from "./lib/offlineSkill";
 import { KortexaPulseCursor, pulseZeroToken } from "./components/ui/KortexaPulseCursor";
 import Login from "./pages/Login";
-import Studio, { StudioDesignSwitcher } from "./pages/Studio";
+import { CopyButton, CraftIcon } from "./components/ui/craft";
+import { offerUndo } from "./lib/undo";
+import { usePlan, requestUpgrade } from "./billing/usePlan";
+import { UpgradeDialog, ProBadge } from "./billing/Pricing";
+import { CapabilitiesHub } from "./components/hub/CapabilitiesHub";
+import Studio from "./pages/Studio";
 import type { StudioDesign } from "./pages/Studio";
 
 type Mode = "student" | "family";
@@ -85,10 +96,15 @@ type ChatTurn = {
   usageReported?: boolean;
   steps?: string[];
   sourceLabel?: string;
+  /** Output cap Kortexa Cortex applied (tokens). */
+  cap?: number;
 };
 export type Conversation = { id: string; title: string; mode: Mode; turns: ChatTurn[]; rollingSummary?: string };
 
 const MAX_SAVED_CONVERSATIONS = 30;
+/** Cost hints the smart cursor shows on hover (see KortexaPulseCursor data-cost). */
+const creationCost = { image: "1 image credit", deck: "≈ 1.4k t", doc: "≈ 1.6k t", video: "1 video credit" } as const;
+const zeroTokenTemplates = new Set(["attendance", "cgpa", "expense", "split-bill"]);
 
 function parseSavedConversations(raw: string | null): Conversation[] {
   if (!raw) return [];
@@ -128,6 +144,8 @@ function parseSavedConversations(raw: string | null): Conversation[] {
 
 interface KortexaResponse {
   result: string;
+  /** Kortexa Cortex routing decision (task, lane, output cap, reviewed). */
+  cortex?: { task: string; lane: string; cap: number; reviewed: boolean; plan: string; label: string };
   blocks?: PipeBlock[];
   cacheKey?: string | null;
   rollingSummary?: string;
@@ -248,7 +266,9 @@ const HabitTracker = lazy(() =>
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const actionGate = useActionGate();
+  const plan = usePlan(Boolean(session));
+  const actionGate = useActionGate(plan.plan);
+  const isPhone = usePhone();
   const [responseDepth, setResponseDepth] = useState<"brief" | "balanced" | "deep">("balanced");
   const [sessionRail, setSessionRail] = useState<"active" | "pinned">("active");
   const [pins, setPins] = useState<string[]>([]);
@@ -333,12 +353,16 @@ export function App() {
       if (showStudio) showIntroOnce(`${introSessionKey}:forge:${accountId}`);
     }
   }, [accountId, authLoading, showStudio]);
-  const [chatLayout, setChatLayout] = useState<ChatLayout>("notch");
+  const [chatLayout, setChatLayout] = useState<ChatLayout>("auto");
+  const wideWorkspace = useWideWorkspace();
   const [studioArtifact, setStudioArtifact] = useState("");
   const [studioSeed, setStudioSeed] = useState("");
   const [studioTelemetry, setStudioTelemetry] = useState<string>();
   const [forgeFileIndex, setForgeFileIndex] = useState<string[]>([]);
-  const [studioDesign, setStudioDesign] = useState<StudioDesign>("A");
+  const studioDesign: StudioDesign = "A";
+  // Studio is a laptop workspace: on a phone, fall back to chat (also when a link or command tries to open it).
+  useEffect(() => { if (isPhone && showStudio) setShowStudio(false); }, [isPhone, showStudio]);
+
   const [globalSearch, setGlobalSearch] = useState("");
   const [showAttendanceGuard, setShowAttendanceGuard] = useState(false);
   const [showCGPAPredictor, setShowCGPAPredictor] = useState(false);
@@ -380,8 +404,11 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [conversationsHydrated, setConversationsHydrated] = useState(false);
+  const syncReadyRef = useRef(false);
+  const syncTimerRef = useRef(0);
   const [signingOut, setSigningOut] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
   const activeAuthUserIdRef = useRef<string | null>(null);
   const requestSequenceRef = useRef(0);
   const requestAbortRef = useRef<AbortController | null>(null);
@@ -389,6 +416,7 @@ export function App() {
   const tiltHover = useTiltHover();
 
   const { tokensUsed, tokensRemaining, status, refreshStatus } = useQuotas(Boolean(session), session?.user.id);
+  const [showHub, setShowHub] = useState(false);
   const { memories, nudges, dismiss: dismissMemory, refresh: refreshStudentContext, attendancePercent } = useStudentMemories(session?.user.id, mode === "student" && Boolean(session));
   const { streak, topics, trend, recordActivity } = useStudyActivity(session?.user.id, mode === "student" && Boolean(session), attendancePercent);
   const { verifyCache } = useCache();
@@ -651,8 +679,43 @@ export function App() {
     }
     setActiveConversationId(null);
     setResponse(null);
-    setConversations(parseSavedConversations(localStorage.getItem(conversationStorageKey)));
+    const local = parseSavedConversations(localStorage.getItem(conversationStorageKey));
+    setConversations(local);
     setConversationsHydrated(true);
+    // Account sync: bring in chats and settings saved from the user's other devices.
+    const userId = session!.user.id;
+    let cancelled = false;
+    void (async () => {
+      const [remoteChats, remoteSettings] = await Promise.all([
+        pullSync<{ items: Conversation[]; deleted: string[] }>("conversations"),
+        pullSync<Record<string, string>>("preferences"),
+      ]);
+      if (cancelled) return;
+      if (remoteSettings?.payload) applySettings(remoteSettings.payload);
+      else void pushSync("preferences", readSettings());
+      const remote = remoteChats?.payload;
+      const remoteItems = remote && Array.isArray(remote.items) ? parseSavedConversations(JSON.stringify(remote.items)) : [];
+      const remoteDeleted = remote && Array.isArray(remote.deleted) ? remote.deleted.filter(id => typeof id === "string") : [];
+      const merged = mergeConversations(
+        { items: local, deleted: readTombstones(userId) },
+        { items: remoteItems, deleted: remoteDeleted },
+        MAX_SAVED_CONVERSATIONS,
+      ).items;
+      if (remoteItems.length) {
+        setConversations(current => mergeConversations(
+          { items: current, deleted: readTombstones(userId) },
+          { items: remoteItems, deleted: remoteDeleted },
+          MAX_SAVED_CONVERSATIONS,
+        ).items);
+      }
+      // Upload what only this device has (e.g. chats from before sync existed), so other devices see them.
+      const remoteIds = new Set(remoteItems.map(item => item.id));
+      if (merged.some(item => !remoteIds.has(item.id) && item.turns.some(turn => turn.output.trim()))) {
+        void pushSync("conversations", { items: merged.filter(item => item.turns.some(turn => turn.output.trim())), deleted: readTombstones(userId) });
+      }
+      syncReadyRef.current = true;
+    })();
+    return () => { cancelled = true; syncReadyRef.current = false; };
   }, [conversationStorageKey]);
 
   useEffect(() => {
@@ -671,10 +734,32 @@ export function App() {
         .filter(conv => conv.turns.length > 0)
         .slice(0, MAX_SAVED_CONVERSATIONS);
       localStorage.setItem(conversationStorageKey, JSON.stringify(completed));
+      // Save to the account a moment after the last change (one request per burst).
+      if (syncReadyRef.current && session?.user.id) {
+        const userId = session.user.id;
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = window.setTimeout(() => {
+          void pushSync("conversations", { items: completed, deleted: readTombstones(userId) });
+        }, 1500);
+      }
     } catch (storageError) {
       console.error("Could not persist conversation history:", storageError);
     }
   }, [conversationStorageKey, conversations, conversationsHydrated]);
+
+  // Settings follow the account: push theme, mascot look and preferences after any change.
+  useEffect(() => {
+    if (!session?.user.id) return;
+    let timer = 0;
+    const push = () => {
+      if (!syncReadyRef.current) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void pushSync("preferences", readSettings()); }, 800);
+    };
+    const events = ["kortexa-preferences-changed", "kortexa-settings-changed", "kortexa-mascot-look"];
+    events.forEach(name => window.addEventListener(name, push));
+    return () => { window.clearTimeout(timer); events.forEach(name => window.removeEventListener(name, push)); };
+  }, [session?.user.id]);
 
   const activeConversation = useMemo(
     () => conversations.find(conversation => conversation.id === activeConversationId) || null,
@@ -791,7 +876,7 @@ export function App() {
     const saveTurnOutput = (
       output: string,
       key: string | null,
-      meta?: { rollingSummary?: string; provider?: string; model?: string; alias?: string; tokensUsed?: number; tokensSaved?: number; usageReported?: boolean; steps?: string[]; sourceLabel?: string },
+      meta?: { rollingSummary?: string; provider?: string; model?: string; alias?: string; tokensUsed?: number; tokensSaved?: number; usageReported?: boolean; steps?: string[]; sourceLabel?: string; cap?: number },
     ) => {
       setConversations(current => current.map(conversation => conversation.id === conversationId
         ? {
@@ -810,6 +895,7 @@ export function App() {
               usageReported: meta?.usageReported,
               steps: meta?.steps,
               sourceLabel: meta?.sourceLabel,
+              cap: meta?.cap,
             }
             : turn),
         }
@@ -897,6 +983,16 @@ export function App() {
           if (!visionResponse.ok) throw new Error(await readApiError(visionResponse, "Cloud vision unavailable"));
           data = await readApiJson<KortexaResponse>(visionResponse);
         }
+      } else if (/^\/research\s+\S/i.test(compressed)) {
+        // Research mode: searches, reads sources and answers with numbered citations (Pro: 10/day, Max: unlimited).
+        const researchResponse = await apiFetch("/api/research", {
+          method: "POST", signal: requestAbort.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: compressed.replace(/^\/research\s+/i, "") }),
+        });
+        if (!researchResponse.ok) throw new Error(await readApiError(researchResponse, "Research is unavailable"));
+        const research = await readApiJson<KortexaResponse & { sources?: { n: number; title: string; url: string }[] }>(researchResponse);
+        const list = (research.sources ?? []).map(source => `${source.n}. [${source.title}](${source.url})`).join("\n");
+        data = { ...research, result: list ? `${research.result}\n\n**Sources**\n${list}` : research.result };
       } else {
         data = await callTextProcessor(compressed);
       }
@@ -920,7 +1016,8 @@ export function App() {
         tokensSaved: data.tokens_saved,
         usageReported: data.usageReported,
         steps: data.steps,
-        sourceLabel: data.sourceLabel,
+        sourceLabel: data.sourceLabel ?? data.cortex?.label,
+        cap: data.cortex?.cap,
       });
       onComplete?.({ output: data.result });
       if (mode === "student") recordActivity(prompt);
@@ -1037,6 +1134,7 @@ export function App() {
   };
 
   const selectConversation = (conversation: Conversation) => {
+    setMobileTab("chat");
     requestSequenceRef.current += 1;
     requestAbortRef.current?.abort();
     requestAbortRef.current = null;
@@ -1049,11 +1147,22 @@ export function App() {
   };
 
   const deleteConversation = (id: string) => {
+    const index = conversations.findIndex(conversation => conversation.id === id);
+    const item = conversations[index];
+    if (session?.user.id) addTombstone(session.user.id, id);
     setConversations(current => current.filter(conversation => conversation.id !== id));
-    if (activeConversationId === id) {
+    const wasActive = activeConversationId === id;
+    if (wasActive) {
       setActiveConversationId(null);
       setResponse(null);
     }
+    if (!item) return;
+    offerUndo(`Deleted "${item.title.length > 40 ? `${item.title.slice(0, 40)}…` : item.title}"`, () => {
+      if (session?.user.id) removeTombstone(session.user.id, item.id);
+      setConversations(current => current.some(conversation => conversation.id === item.id)
+        ? current : [...current.slice(0, index), item, ...current.slice(index)]);
+      if (wasActive) setActiveConversationId(item.id);
+    });
   };
 
   const signOut = async () => {
@@ -1300,6 +1409,27 @@ export function App() {
   const artifactContent = kortiArtifact || activeConversation?.turns.slice().reverse().find(turn =>
     /(?:^|\n)(?:DEF|RULE|EX|ATTENDANCE|CGPA|TABLE|CODE)\||```|\n\|.*\|/i.test(turn.output)
       || turn.model === "attendance" || turn.model === "cgpa")?.output;
+  const todayData: TodayData = {
+    attendancePercent,
+    exams: nudges.filter(nudge => nudge.kind === "exam"),
+    attendanceAlerts: nudges.filter(nudge => nudge.kind === "attendance"),
+    streak, tokensLeft: tokensRemaining, storageUserId: session?.user.id,
+  };
+  const todayActions = {
+    onAttendance: (from?: HTMLElement) => morphIntoDialog(from, "today-attendance", () => setShowAttendanceGuard(true)),
+    onFlashcards: (from?: HTMLElement) => morphIntoDialog(from, "today-cards", () => setShowSM2Flashcards(true)),
+    onExams: (from?: HTMLElement) => morphIntoDialog(from, "today-exam", () => setShowReminders(true)),
+    onAsk: (prompt: string) => { setMobileTab("chat"); void processPrompt(prompt); },
+  };
+  // Adaptive layout (templates B/D/E): follow the latest prompt's task kind.
+  const lastPrompt = activeConversation?.turns[activeConversation.turns.length - 1]?.prompt ?? "";
+  const resolvedLayout = (() => {
+    if (chatLayout !== "auto") return { layout: chatLayout, note: undefined };
+    if (!lastPrompt) return { layout: "notch" as const, note: undefined };
+    const task = classifyTask(lastPrompt);
+    const layout = layoutForTask(task, Boolean(artifactContent), wideWorkspace);
+    return { layout, note: `${layoutName[layout]} layout · ${task} task` };
+  })();
 
   return (
     <>
@@ -1311,7 +1441,8 @@ export function App() {
         ref={tiltHover.rootRef}
         {...(showOsIntro || actionGate.action ? { inert: "" } : {})}
         onMouseLeave={tiltHover.reset}
-        className={`app-shell mode-${mode} workspace-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${showStudio ? "is-studio-view" : ""}`}
+        className={`app-shell mode-${mode} workspace-shell v2 ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${showStudio ? "is-studio-view" : ""}`}
+        data-home={!showStudio && !activeConversation && mobileTab === "chat" ? "" : undefined}
       >
         {/* Mobile Scrim */}
         <button
@@ -1343,18 +1474,19 @@ export function App() {
           </div>
 
           <div className="sidebar-actions-stack">
-            <PrimaryButton className="new-chat-btn is-primary" onClick={startNewConversation}>
-              <span>+</span> New Session
+            <PrimaryButton className="new-chat-btn is-primary" onClick={() => { setMobileTab("chat"); startNewConversation(); }}>
+              <CraftIcon name="plus" /> New chat<kbd className="v2-kbd">⌘K</kbd>
             </PrimaryButton>
-
-            <GhostButton className="new-chat-btn" onClick={() => openToolHub()}>
-              <span>✦</span> Skill Matrix
-            </GhostButton>
+            <nav className="v2-sidenav" aria-label="Workspace">
+              <button type="button" onClick={() => { setShowStudio(false); setMobileTab("today"); startNewConversation(); setSidebarOpen(false); }}><CraftIcon name="calendar" /> Today</button>
+              {!isPhone && <button type="button" aria-current={showStudio ? "page" : undefined} onClick={event => { morphTransition(event.currentTarget, () => { setShowStudio(true); setSidebarOpen(false); }, () => document.querySelector(".forge-header")); }}><CraftIcon name="folder" /> Studio</button>}
+              <button type="button" onClick={() => openToolHub()}><CraftIcon name="bolt" /> Skills</button>
+              <button type="button" onClick={() => {
+                creations.setSelected(undefined); creations.setDraft(undefined); creations.setOpen(true);
+              }}><CraftIcon name="library" /> Library</button>
+              <button type="button" onClick={() => { setShowHub(true); setSidebarOpen(false); }}><CraftIcon name="puzzle" /> Customize</button>
+            </nav>
           </div>
-
-          <GhostButton className="creation-library-link" onClick={() => {
-            creations.setSelected(undefined); creations.setDraft(undefined); creations.setOpen(true);
-          }}>My Creations</GhostButton>
 
           <div className="sidebar-search-wrap">
               <input
@@ -1375,11 +1507,14 @@ export function App() {
               <SegmentedControl size="sm" label="Session rail" value={sessionRail} onChange={setSessionRail}
                 options={[{ value: "active", label: "Active Sessions" }, { value: "pinned", label: "Pinned Blueprints" }]} />
               {(sessionRail === "active" ? filteredConversations : filteredConversations.filter(item => pins.includes(item.id))).length === 0 ? (
-                <p className="empty-state">
+                <div className="empty-state craft-empty">
+                  <p>{conversations.length === 0
+                    ? "No sessions yet. Your conversations will appear here."
+                    : sessionRail === "pinned" && !historySearch ? "Nothing pinned yet. Star a session to keep it here." : "No matching conversations."}</p>
                   {conversations.length === 0
-                    ? "Your conversations will appear here."
-                    : "No matching conversations."}
-                </p>
+                    ? <button type="button" onClick={startNewConversation}><CraftIcon name="plus" size={14} /> Start a session</button>
+                    : historySearch ? <button type="button" onClick={() => setHistorySearch("")}><CraftIcon name="close" size={14} /> Clear filter</button> : null}
+                </div>
               ) : (sessionRail === "active" ? filteredConversations : filteredConversations.filter(item => pins.includes(item.id))).map((conversation, index) => (
                 <div className="history-item-row" key={conversation.id} style={{ "--motion-index": Math.min(index, 8) } as CSSProperties}>
                   <button
@@ -1393,7 +1528,7 @@ export function App() {
                     </StatusChip>
                   </button>
                   <GhostButton ripple className="history-pin-btn" aria-pressed={pins.includes(conversation.id)} onClick={() => togglePin(conversation.id)}
-                    aria-label={`${pins.includes(conversation.id) ? "Unpin" : "Pin"} ${conversation.title}`}>{pins.includes(conversation.id) ? "★" : "☆"}</GhostButton>
+                    aria-label={`${pins.includes(conversation.id) ? "Unpin" : "Pin"} ${conversation.title}`}><CraftIcon name="star" size={14} filled={pins.includes(conversation.id)} /></GhostButton>
                   <button
                     type="button"
                     className="history-delete-btn"
@@ -1401,7 +1536,7 @@ export function App() {
                     title="Remove from history"
                     onClick={() => deleteConversation(conversation.id)}
                   >
-                    ×
+                    <CraftIcon name="close" size={14} />
                   </button>
                 </div>
               ))}
@@ -1409,17 +1544,22 @@ export function App() {
           </div>
 
           <span className="app-bridge-status"><i data-online={actionGate.bridgeState === "online"} />App Bridge · {actionGate.bridgeState === "idle" ? "on demand" : actionGate.bridgeState}</span>
+          <UsageCard plan={plan.plan} remaining={tokensRemaining} limit={Math.max(1, tokensUsed + tokensRemaining)} onUpgrade={() => requestUpgrade()} />
           <div className="sidebar-footer">
             <div className="avatar-small">{profileInitials || "AS"}</div>
             <div className="user-info">
               <strong className="user-name">{profileName}</strong>
               <span className="user-email">{session.user.email}</span>
             </div>
+            <button type="button" className="plan-chip" data-plan={plan.plan} onClick={() => requestUpgrade()}
+              aria-label={plan.plan === "free" ? "Free plan. See upgrade options" : `${plan.name} plan. Manage plan`}>
+              {plan.plan === "free" ? <><CraftIcon name="sparkle" size={13} /><b>Upgrade</b></> : <ProBadge plan={plan.plan} />}
+            </button>
             <button className="profile-btn" onClick={() => { setShowProfile(true); setSidebarOpen(false); }}>
               Edit
             </button>
-            <button className="sign-out-btn" title="Sign out" onClick={() => void signOut()}>
-              ↑
+            <button className="sign-out-btn" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}>
+              <CraftIcon name="signout" size={15} />
             </button>
           </div>
         </GlassPanel>
@@ -1446,16 +1586,20 @@ export function App() {
                   setStudioArtifact("");
                   if (next !== mode) switchMode(next);
                 })}
-                options={[{ value: "student", label: "Student" }, { value: "family", label: "Personal" }, { value: "studio", label: "Studio" }]} />
+                options={[{ value: "student", label: "Student" }, { value: "family", label: "Personal" }, ...(isPhone ? [] : [{ value: "studio" as const, label: "Studio" }])]} />
             </>}
-            layout={showStudio ? <StudioDesignSwitcher design={studioDesign} onChange={setStudioDesign} /> : <ChatLayoutSwitcher layout={chatLayout} onChange={setChatLayout} />}
-            response={!showStudio && <HeaderSlider label="Response depth" value={responseDepth} onChange={setResponseDepth}
-              options={[{ value: "brief", label: "Brief" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: "Deep Trace" }]} />}
+            layout={showStudio ? undefined : <ChatLayoutSwitcher layout={chatLayout} onChange={setChatLayout} />}
+            response={!showStudio && <HeaderSlider label="Response depth" value={responseDepth} onChange={next => {
+              if (next === "deep" && plan.plan === "free") { requestUpgrade({ feature: "deep_trace" }); return; }
+              setResponseDepth(next);
+            }}
+              options={[{ value: "brief", label: "Brief" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: plan.plan === "free" ? "Deep Trace · Pro" : "Deep Trace" }]} />}
             motion={<HeaderSlider label="Glass intensity" value={preferences.glassIntensity || "standard"} onChange={setGlassIntensity}
               options={[{ value: "soft", label: "Soft" }, { value: "standard", label: "Standard" }, { value: "rich", label: "Rich" }]} />}
             model={!showStudio ? { value: preferences.defaultAlias || "AUTO", activeAlias, onChange: setDefaultAlias } : undefined}
             engine={{ value: Boolean(byokHeaders), onChange: changeEngine }}
             health={edgeHealth} bank={status.rollover_tokens ?? 0} available={status.available}
+            budget={{ remaining: tokensRemaining, limit: Math.max(1, tokensUsed + tokensRemaining) }}
             provider={byokHeaders ? byokProviderName(byokSettings?.provider) : undefined} onProvider={() => setShowBYOK(true)}
             replay={() => setShowOsIntro(true)}
             search={!showStudio && <button type="button" className="command-center-button" aria-label="Open Command Center search" onClick={() => setShowCommandPalette(true)}><WorkspaceIcon name="search" /></button>}
@@ -1467,11 +1611,13 @@ export function App() {
             {actionGate.notice && <div className="edge-health action-notice" role="status">{actionGate.notice}</div>}
             {!showStudio && isProcessing && agentActionLabel && <StatusChip className="workspace-telemetry" role="status">{agentActionLabel}</StatusChip>}
             {!showStudio && mode === "student" && nudges[0] && <ProactiveNudgeCard nudge={nudges[0]} onDismiss={dismissMemory} />}
-            {showStudio ? (
+            {!showStudio && mobileTab === "today" ? (
+              <TodayCards data={todayData} variant="full" actions={todayActions} />
+            ) : showStudio ? (
               <Studio key={session.user.id} workbenchAction={workbenchAction} onLocalAction={actionGate.request} onCouncil={prompt => void processPrompt(prompt)} health={edgeHealth} design={studioDesign} seed={studioSeed} artifact={studioArtifact} onTelemetry={setStudioTelemetry} onFilesChange={setForgeFileIndex} onCreate={routeCreation} onEngineChange={changeEngine}
                 accountId={session.user.id} byokHeaders={byokHeaders} remaining={tokensRemaining} tokenLimit={Math.max(1, tokensUsed + tokensRemaining)} bank={status.rollover_tokens ?? 0} savedTotal={status.tokens_saved_total ?? 0} onUsageChange={refreshStatus} context={contextSources} />
             ) : (
-            <Chat key={session.user.id} pins={pins} onPin={togglePin} layout={chatLayout} persona={mode === "student" ? "Student" : "Personal"} remaining={tokensRemaining} bank={status.rollover_tokens ?? 0}
+            <Chat key={session.user.id} pins={pins} onPin={togglePin} layout={resolvedLayout.layout} adaptiveNote={resolvedLayout.note} persona={mode === "student" ? "Student" : "Personal"} remaining={tokensRemaining} bank={status.rollover_tokens ?? 0}
               artifact={artifactContent ? { content: artifactContent, render: <OutputRenderer output={artifactContent} blocks={parseAnswerBlocks(artifactContent)} /> } : undefined}
               threads={conversations.filter(thread => thread.mode === mode)} activeThread={activeConversation?.id}
               onThread={id => { const thread = conversations.find(item => item.id === id); if (thread) selectConversation(thread); }}
@@ -1479,68 +1625,10 @@ export function App() {
               onSkill={skill => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: skill }))}>
             <section key={`workspace-${mode}-${activeConversationId || "home"}`} className={activeConversation ? "conversation-stage has-conversation" : "conversation-stage is-welcome"}>
               {!activeConversation ? (
-                <div className="welcome-panel">
-                  <div className="brief-strip">
-                    <Suspense fallback={<div className="glass-loading" role="status">Loading your daily brief…</div>}><DailyBriefBanner key={session?.user.id} mode={mode} /></Suspense>
-                  </div>
-                  <GradientHeading className="welcome-title">{`Good to have you here, ${profileName.split(/\s+/)[0]}.`}</GradientHeading>
-                  <p className="welcome-subtitle">
-                    What's on your mind? Start anywhere — we'll figure out the next step together.
-                  </p>
-                  {mode === "student" && <><StudyStreakIndicator days={streak} /><MemoryChips memories={memories} onDismiss={dismissMemory} /></>}
-                  {mode === "student" && <WeeklyRecapCard topics={topics} exams={nudges.filter(nudge => nudge.kind === "exam").length} trend={trend} />}
-
-                  <div className="dashboard-section-heading">
-                    <h2>Get started</h2>
-                  </div>
-                  <div className="starter-grid">
-                    {mode === "family" ? <>
-                      <Pill onClick={() => setShowExpenseParser(true)}>UPI / Expense Parser</Pill>
-                      <Pill onClick={() => setShowSplitBillSettler(true)}>Split-Bill Settler</Pill>
-                      <Pill onClick={() => window.dispatchEvent(new Event("open-daily-brief"))}>7:30 AM Daily Brief</Pill>
-                      <Pill onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: "Help me draft " }))}>Quick Draft</Pill>
-                    </> : starterSlides.flat().map((starter, index) => (
-                      <Pill
-                        key={starter.title}
-                        style={{ "--motion-index": index } as CSSProperties}
-                        onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: starter.prompt }))}
-                      >
-                        <span className={`starter-icon ${starter.tone}`}>{starter.icon}</span>
-                        <div>
-                          <strong>{starter.title}</strong>
-                          <small>{starter.description}</small>
-                        </div>
-                      </Pill>
-                    ))}
-                  </div>
-
-                  <section className="dashboard-recent" aria-label="Recent conversations">
-                    <div className="dashboard-section-heading">
-                      <span className="eyebrow">RECENT WORK</span>
-                      <h2>Pick up where you left off</h2>
-                    </div>
-                    {conversations.length > 0 ? (
-                      <div className="dashboard-recent-list">
-                        {conversations.slice(0, 3).map(conversation => (
-                          <button
-                            key={conversation.id}
-                            type="button"
-                            className="dashboard-recent-item"
-                            onClick={() => selectConversation(conversation)}
-                          >
-                            <span className="dashboard-recent-mark" aria-hidden="true">↗</span>
-                            <span className="dashboard-recent-copy">
-                              <strong>{conversation.title}</strong>
-                              <small>{conversation.mode === "student" ? "Student space" : "Personal space"}</small>
-                            </span>
-                            <span className="dashboard-recent-arrow" aria-hidden="true">→</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="dashboard-recent-empty">Your recent conversations will appear here.</p>
-                    )}
-                  </section>
+                <div className="welcome-panel v2-welcome">
+                  <HomeHero name={profileName.split(/\s+/)[0]}>
+                    <SuggestionChips />
+                  </HomeHero>
                 </div>
               ) : (
                 <div className="chat-thread" role="log" aria-label="Conversation messages">
@@ -1551,20 +1639,21 @@ export function App() {
                     const modelLabel = providerLabel === "nvidia"
                       ? "NVIDIA NIM"
                       : providerLabel === "requesty" ? "Requesty" : turn.model || turn.provider;
+                    const engineName: Record<string, string> = { "math-engine": "Math engine", arithmetic: "Arithmetic", attendance: "Attendance", cgpa: "CGPA", "local-math": "Symbolic solver", deterministic: "Skill" };
                     const metaLabel = turn.provider === "browser"
-                      ? "0 server tokens · On device"
+                      ? "Layer 1 · On-device · 0t"
                       : turn.provider === "deterministic"
-                      ? `0 tokens · ${turn.model || "deterministic"}`
+                      ? `Layer 2 · ${engineName[turn.model || "deterministic"] ?? turn.model} · 0t`
                       : turn.provider === "cache"
-                        ? "0 tokens · cached"
+                        ? "Layer 3 · Cache · 0t"
                         : typeof turn.tokensUsed === "number"
-                          ? `${modelLabel || "ai"} · ${turn.tokensUsed} tokens`
+                          ? `Layer 5 · ${modelLabel || "AI"} · ${turn.tokensUsed.toLocaleString()}t`
                           : turn.provider && turn.provider !== "deterministic" && turn.provider !== "cache"
                             ? `${modelLabel} · usage not reported`
                             : null;
 
                     const answerActions = <div className="message-actions">
-                      <GhostButton onClick={() => void navigator.clipboard?.writeText(turn.output)}>Copy</GhostButton>
+                      <CopyButton text={turn.output} className="glass-button glass-ghost" />
                       <GhostButton disabled={isProcessing} onClick={() => void processPrompt(turn.prompt)}>{turn.output.startsWith("I couldn't complete that request.") ? "Retry" : "Regenerate"}</GhostButton>
                     </div>;
                     return (
@@ -1581,10 +1670,10 @@ export function App() {
                         <div className="message-group is-assistant">
                           <div className="message-group-meta">
                             <span className="message-role-label">Kortexa</span>
-                            {chatLayout === "cockpit" && turn.tokensUsed !== undefined && <span className="message-meta-badge">Tokens Used: {turn.tokensUsed}</span>}
+                            {resolvedLayout.layout === "cockpit" && turn.tokensUsed !== undefined && <span className="message-meta-badge">Tokens Used: {turn.tokensUsed}</span>}
                             {turn.tokensSaved !== undefined && turn.tokensSaved > 0 && <span className="message-meta-badge is-zero token-receipt" data-fresh={response?.result === turn.output || undefined}>⚡ 0t · Saved +{turn.tokensSaved.toLocaleString()}t</span>}
                             {metaLabel && (
-                              <StatusChip className={`message-meta-badge ${isZeroToken ? "is-zero" : ""}`}>
+                              <StatusChip className={`message-meta-badge route-chip ${isZeroToken ? "is-zero" : ""}`} title={isZeroToken ? "Answered without spending AI tokens" : "Answered by an AI model"}>
                                 {metaLabel}
                               </StatusChip>
                             )}
@@ -1598,7 +1687,11 @@ export function App() {
                                 : <OutputRenderer output={turn.output} blocks={parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />}
                               {(turn.sourceLabel || (response?.result === turn.output ? response.sourceLabel : undefined)) && <SourceTag source={turn.sourceLabel || response!.sourceLabel!} />}
                             </AnswerCard>
-                          ) : (
+                          ) : null}
+                          {turn.output && index === activeConversation.turns.length - 1 && !isProcessing && !turn.output.startsWith("I couldn't complete that request.") ? (
+                            <NextSteps key={turn.prompt} prompt={turn.prompt} plan={plan.plan} tokensUsed={turn.tokensUsed} cap={turn.cap} onAsk={next => void processPrompt(next)} />
+                          ) : null}
+                          {!turn.output && (
                             <div className="assistant-thinking" role="status">
                               <span className="glass-inline-mascot korti"><Mascot state="thinking" /></span>
                               <span className="glass-thinking">Thinking…</span>
@@ -1608,7 +1701,20 @@ export function App() {
                       </article>
                     );
                   })}
+                  {activeConversation.turns.length > 1 && (() => {
+                    const answered = activeConversation.turns.filter(turn => turn.output);
+                    const zero = answered.filter(turn => turn.provider === "deterministic" || turn.provider === "cache" || turn.provider === "browser" || turn.tokensUsed === 0).length;
+                    const spent = answered.reduce((sum, turn) => sum + (turn.tokensUsed ?? 0), 0);
+                    const saved = answered.reduce((sum, turn) => sum + (turn.tokensSaved ?? 0), 0);
+                    return <p className="session-receipt" aria-label="Session token receipt">
+                      <span><b>{answered.length}</b> answers</span>
+                      <span><b>{zero}</b> at 0 tokens</span>
+                      <span><b>{spent.toLocaleString()}</b> tokens spent</span>
+                      {saved > 0 && <span><b>{saved.toLocaleString()}</b> saved</span>}
+                    </p>;
+                  })()}
                   <div className="thread-end" ref={threadEndRef} />
+                  <SelectionAsk onAsk={next => void processPrompt(next)} />
                 </div>
               )}
 
@@ -1630,18 +1736,20 @@ export function App() {
             </Chat>
             )}
 
-            {!showStudio && <div className="composer-dock">
+            {!showStudio && mobileTab !== "today" && <div className="composer-dock">
               <div className="agent-template-bar" role="group" aria-label="Skill Matrix shortcuts">
-                {Object.keys(creationKinds).map(kind => <button key={kind} type="button" onClick={() => {
+                {Object.keys(creationKinds).map(kind => <button key={kind} type="button" data-cost={creationCost[kind as keyof typeof creationKinds]} onClick={() => {
                   creations.setDraft(kind as keyof typeof creationKinds); creations.setOpen(true);
                 }}>New {kind[0].toUpperCase() + kind.slice(1)}</button>)}
+                <button type="button" data-cost={plan.plan === "free" ? "Pro" : "≈ 1.5k t"} data-tooltip="Search, read sources and answer with citations"
+                  onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: "/research " }))}>Research</button>
                 {getAgentTemplates(mode).map(template => (
-                  <button key={template.id} type="button" data-tooltip={template.description} onClick={() => launchTemplate(template.id, template.prompt)}>
+                  <button key={template.id} type="button" data-tooltip={template.description} data-cost={zeroTokenTemplates.has(template.id) ? "0t" : "≈ 500t"} onClick={() => launchTemplate(template.id, template.prompt)}>
                     <WorkspaceIcon name={template.title} />{mindspaceLabel(template.title)}
                   </button>
                 ))}
               </div>
-              <PromptBar key={session.user.id} zeroToken={agentActionLabel.includes("0t")} mode={mode} activeAlias={activeAlias}
+              <PromptBar key={session.user.id} zeroToken={agentActionLabel.includes("0t")} mode={mode} activeAlias={activeAlias} depth={responseDepth}
                 poolLabel={byokHeaders ? "BYOK Unlimited" : `${tokensRemaining.toLocaleString()}t left`}
                 onStop={stopProcessing} isProcessing={isProcessing} onProcess={async (prompt, media) => {
                 prompt = prompt.replace(/(^|;\s*|\bthen\s+)at (app|system)\s+/gi, "$1@$2 ");
@@ -1690,14 +1798,24 @@ export function App() {
                 if (/(?:^|\s)@(?:scaffold|vault|ast-slice|auto-repair|from-notes|from-resume)(?:\s|$)/.test(prompt)) {
                   setStudioArtifact(""); setStudioSeed(prompt); setShowStudio(true); return;
                 }
+                if (!activeConversation) { transitionGlass(() => { void processPrompt(prompt, undefined, media); }); return; }
                 await processPrompt(prompt, undefined, media);
               }} disabled={isProcessing} />
               <p className="composer-note">Kortexa can make mistakes. Check anything that matters.</p>
+              {!activeConversation && mode === "student" && <TodayCards data={todayData} variant="strip" actions={todayActions} />}
             </div>}
           </div>
+          <MobileTabBar active={mobileTab} onSelect={tab => {
+            if (tab === "create") { creations.setSelected(undefined); creations.setDraft(undefined); creations.setOpen(true); return; }
+            if (tab === "me") { setShowProfile(true); return; }
+            transitionGlass(() => setMobileTab(tab));
+            if (tab === "chat" && mobileTab === "chat") startNewConversation();
+          }} />
         </main>
       </div>
       <UndoToast key={session.user.id} />
+      <CapabilitiesHub open={showHub} onClose={() => setShowHub(false)} plan={plan.plan} />
+      <UpgradeDialog current={plan.plan} onChanged={() => { void plan.refresh(); refreshStatus(); }} />
       <ArtifactPanel library={creations} mode={mode} session={creationSession} />
 
       {/* Modals */}
@@ -1779,7 +1897,7 @@ export function App() {
         <Suspense fallback={<div className="sql-sandbox-loading" role="status">Loading Reminders…</div>}>
           <Reminders
             storageKey={`kortexa-reminders-${session?.user.id ?? "guest"}`}
-            onClose={() => setShowReminders(false)}
+            onClose={() => morphBack(() => setShowReminders(false))}
           />
         </Suspense>
       )}
@@ -1879,7 +1997,7 @@ export function App() {
         </Suspense>
       )}
       {showAttendanceGuard && (
-        <AttendanceGuard onClose={() => setShowAttendanceGuard(false)} />
+        <AttendanceGuard onClose={() => morphBack(() => setShowAttendanceGuard(false))} />
       )}
       {showCGPAPredictor && (
         <CGPAPredictor onClose={() => setShowCGPAPredictor(false)} />
@@ -1926,7 +2044,7 @@ export function App() {
         <SM2Flashcards
           storageKey={`kortexa-sm2-${session?.user.id ?? "guest"}`}
           onGenerate={processPrompt}
-          onClose={() => setShowSM2Flashcards(false)}
+          onClose={() => morphBack(() => setShowSM2Flashcards(false))}
         />
       )}
       {showNoteSummarizer && (

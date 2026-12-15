@@ -27,7 +27,12 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
 
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${data.session.access_token}`);
-  return fetch(input, { ...init, headers });
+  const response = await fetch(input, { ...init, headers });
+  if (response.status === 402) {
+    // Plan limits open the upgrade dialog wherever they happen.
+    void response.clone().json().then(payload => import("../billing/usePlan").then(({ handlePlanError }) => handlePlanError(payload))).catch(() => undefined);
+  }
+  return response;
 }
 
 export async function readApiJson<T>(response: Response): Promise<T> {

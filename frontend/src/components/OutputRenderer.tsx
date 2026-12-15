@@ -1,4 +1,5 @@
 import { parseAnswerBlocks } from "../lib/answerBlocks";
+import { CopyButton } from "./ui/craft";
 import type { CSSProperties, ReactNode } from "react";
 import { kortiEvent } from "./ui/kortiEvents";
 import { AnswerCard, GhostButton } from "./ui/Glass";
@@ -27,7 +28,6 @@ interface OutputRendererProps {
 
 export function OutputRenderer({ output, blocks = [], onVerify, actions, reveal }: OutputRendererProps) {
   const sequence = reveal ? { index: 0 } : undefined;
-  const [copied, setCopied] = useState(false);
   const [verified, setVerified] = useState(false);
   const [share, setShare] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -36,16 +36,6 @@ export function OutputRenderer({ output, blocks = [], onVerify, actions, reveal 
   const normalizedBlocks = parseAnswerBlocks(output);
   const parsedBlocks: PipeBlock[] = normalizedBlocks.length ? normalizedBlocks : blocks;
 
-  // Copy to clipboard
-  const handleCopy = async (content = output) => {
-    try {
-      await navigator.clipboard.writeText(content);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (e) {
-      console.error("Copy failed:", e);
-    }
-  };
 
   // Verify and cache
   const handleVerify = async () => {
@@ -82,19 +72,21 @@ export function OutputRenderer({ output, blocks = [], onVerify, actions, reveal 
   // Render a single block
   const renderBlock = (block: PipeBlock, index: number) => {
     const typeClasses = getOutputTypeClasses(block.type);
-    const icons = {
-      AIM: "💭",
-      ALGO: "🔧",
-      CODE: "💻",
-      VIVA: "🎤",
-      SLIDE: "📊",
-      DEF: "📘",
-      RULE: "✦",
-      EX: "🧩",
+    const iconPaths: Record<PipeBlock["type"], string> = {
+      AIM: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+      ALGO: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+      CODE: "m8 8-4 4 4 4m8-8 4 4-4 4",
+      VIVA: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0",
+      SLIDE: "M4 4h16v12H4zM8 20h8m-4-4v4",
+      DEF: "M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5zm0 0v17",
+      RULE: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
+      EX: "M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7z",
     };
+    const icons = Object.fromEntries(Object.entries(iconPaths).map(([key, d]) => [key,
+      <svg key={key} viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>])) as Record<PipeBlock["type"], JSX.Element>;
     const titles: Record<PipeBlock["type"], string> = {
-      AIM: "AIM Explanation",
-      ALGO: "ALGO Steps",
+      AIM: "Answer",
+      ALGO: "Steps",
       CODE: "Code",
       VIVA: "Viva Practice",
       SLIDE: "Slides",
@@ -114,13 +106,7 @@ export function OutputRenderer({ output, blocks = [], onVerify, actions, reveal 
             {titles[block.type]}
           </h3>
           {block.type === "CODE" && (
-            <button
-              onClick={() => handleCopy(block.content)}
-              className="copy-button"
-              title={copied ? "Copied!" : "Copy to clipboard"}
-            >
-              {copied ? "✅" : "📋"}
-            </button>
+            <CopyButton text={block.content} label="Copy code" className="copy-button" />
           )}
         </div>
 
@@ -170,9 +156,7 @@ export function OutputRenderer({ output, blocks = [], onVerify, actions, reveal 
     return (
       <AnswerCard className="output-card">
         {!actions && <div className="output-actions">
-          <button onClick={() => handleCopy()} className="copy-button" title={copied ? "Copied!" : "Copy to clipboard"}>
-            {copied ? "✅ Copied!" : "📋 Copy"}
-          </button>
+          <CopyButton text={output} className="copy-button" />
         </div>}
         <div className="output-content answer-markdown">{renderAIMContent(output, sequence)}</div>
         {(onVerify || actions) && (
@@ -306,21 +290,38 @@ function renderLineText(line: string, sequence?: RevealSequence): JSX.Element {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-  const html = escaped
+  // Links: only [text](https://…) — the URL is already escaped, kept out of the formatting passes below.
+  const links: string[] = [];
+  const linked = escaped.replace(/\[([^\]]{1,200})\]\((https:\/\/[^\s)]{1,500})\)/g, (_, text: string, url: string) => {
+    links.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+    return `\u0000${links.length - 1}\u0000`;
+  });
+  const html = linked
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/__(.+?)__/g, "<u>$1</u>")
-    .replace(/\*\*/g, "");
+    .replace(/\*\*/g, "")
+    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => links[Number(index)] ?? "");
 
   return <span dangerouslySetInnerHTML={{ __html: sequence
-    ? html.split(/(<\/?(?:strong|em|code|u)>)/g).map((part, index) => index % 2
+    ? html.split(/(<a [^>]*>|<\/?(?:strong|em|code|u|a)>)/g).map((part, index) => index % 2
       ? part : part.replace(/\S+/g, word => `<span class="glass-reveal-word" style="--word-index:${Math.min(sequence.index++, 100)}">${word}</span>`)).join("")
     : html }} />;
 }
 
 function renderAlgoContent(content: string): JSX.Element {
-  // Format algorithm steps
+  const lines = content.split("\n").filter(line => line.trim());
+  const numbered = lines.filter(line => /^\s*\d+[.)]\s/.test(line));
+  if (lines.length && numbered.length >= Math.ceil(lines.length * .6)) {
+    // Numbered steps: render as an ordered list with inline maths support.
+    const steps: string[] = [];
+    for (const line of lines) {
+      if (/^\s*\d+[.)]\s/.test(line)) steps.push(line.replace(/^\s*\d+[.)]\s+/, ""));
+      else if (steps.length) steps[steps.length - 1] += `\n${line}`;
+    }
+    return <ol className="answer-steps">{steps.map((step, index) => <li key={index} style={{ "--i": index } as CSSProperties}><div className="answer-step-body">{renderAIMContent(step)}</div></li>)}</ol>;
+  }
   return <pre className="output-code-block">{content.split("\n").map((line, index) => <span key={index}>{index > 0 && "\n"}{renderLine(line)}</span>)}</pre>;
 }
 

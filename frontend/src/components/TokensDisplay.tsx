@@ -1,4 +1,5 @@
 import type { EdgeHealthState } from "./ui/EdgeHealth";
+import { RollingNumber } from "./ui/craft";
 
 export function TokensDisplay({ bank, provider, available, health, onBYOK }: {
   bank: number;
@@ -14,7 +15,8 @@ export function TokensDisplay({ bank, provider, available, health, onBYOK }: {
   return <button type="button" className="quota-provider-pill" onClick={offline ? health.refresh : onBYOK}
     aria-label={offline ? `${label} · Retry Edge` : label} title={offline ? "Retry Edge" : "Open provider settings"}>
     <span className={`quota-status-dot${offline ? " is-limited" : ""}`} aria-hidden="true" />
-    <span className="quota-primary-line">{label}</span>
+    <span className="quota-primary-line">{offline || provider || available === false ? label
+      : <>10k Pool · Bank: <RollingNumber value={bank / 1000} format={value => value.toLocaleString(undefined, { maximumFractionDigits: 2 })} />k · 0t Ready</>}</span>
     {offline && <span className="quota-secondary-line">Retry Edge</span>}
   </button>;
 }

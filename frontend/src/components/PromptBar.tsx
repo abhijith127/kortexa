@@ -1,4 +1,7 @@
 import { workspaceSound } from "./ui/WorkspaceFeedback";
+import { CraftIcon, shake } from "./ui/craft";
+import { previewRoute } from "../lib/routePreview";
+import { prefersStillness } from "./ui/glassMotion";
 import { ComposerAttach } from "./ui/ComposerAttach";
 import { Composer, Pill, PrimaryButton } from "./ui/Glass";
 import { apiFetch, readApiError, readApiJson } from "../auth/supabase";
@@ -23,6 +26,7 @@ interface PromptBarProps {
   onStop: () => void;
   onProcess: (prompt: string, media?: { dataUrl: string; name: string; type: string }) => Promise<void>;
   disabled: boolean;
+  depth?: "brief" | "balanced" | "deep";
 }
 
 // Extend Window interface for SpeechRecognition
@@ -33,7 +37,7 @@ declare global {
   }
 }
 
-export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled }: PromptBarProps) {
+export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled, depth = "balanced" }: PromptBarProps) {
   const [input, setInput] = useState("");
   const commands = useAtCommands(input, setInput);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -424,7 +428,18 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
 
   // Handle send
   const handleSend = async () => {
-    if (disabled || !input.trim()) return;
+    if (disabled) return;
+    if (!input.trim()) {
+      shake(promptInputRef.current?.closest(".prompt-composer") ?? promptInputRef.current);
+      return;
+    }
+    const field = promptInputRef.current;
+    if (field && !prefersStillness()) {
+      field.classList.remove("craft-dissolve");
+      void field.offsetWidth;
+      field.classList.add("craft-dissolve");
+      window.setTimeout(() => field.classList.remove("craft-dissolve"), 260);
+    }
 
     // Mode-specific prompts
     let prompt = input;
@@ -505,9 +520,11 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
     });
   };
 
+  const route = !compact && !isProcessing && !attachedMedia ? previewRoute(input, depth, activeAlias) : null;
+
   return (
-    <Composer ref={composer} listening={isListening}
-      className={`prompt-composer morphing-composer ${compact ? "is-compact" : "is-expanded"} ${isProcessing ? "is-answering" : ""} ${isDragOver ? "is-drag-over" : ""}`}
+    <Composer ref={composer} listening={isListening} data-route={isProcessing ? "thinking" : route ? (route.zero ? "zero" : "ai") : undefined}
+      className={`prompt-composer morphing-composer kortexa-glow ${compact ? "is-compact" : "is-expanded"} ${isProcessing ? "is-answering" : ""} ${isDragOver ? "is-drag-over" : ""}`}
       data-lines={compact ? 1 : visibleLines}
       style={{ "--composer-lines": compact ? 1 : visibleLines } as CSSProperties}
       onBlur={event => {
@@ -540,7 +557,7 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
           <button type="button" className={`notch-mic ${isListening ? "is-listening" : ""}`} onClick={() => {
             setIsExpanded(true);
             void toggleListening();
-          }} disabled={disabled || isUploading} aria-label={isListening ? "Stop voice input" : "Start voice input"} aria-pressed={isListening}>◖))</button>
+          }} disabled={disabled || isUploading} aria-label={isListening ? "Stop voice input" : "Start voice input"} aria-pressed={isListening}><CraftIcon name={isListening ? "micOn" : "mic"} size={16} /></button>
           <ComposerAttach disabled={disabled || isUploading} accept="application/pdf,image/*"
             onUpload={event => { setIsExpanded(true); void handleFileUpload(event); }}
             onSnippet={() => {
@@ -596,12 +613,17 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
             aria-expanded={showOptions} onClick={() => { setShowOptions(value => !value); }}>
             <span>{activeAlias}</span><span aria-hidden="true">⋯</span>
           </button>}
-          {isProcessing ? <button type="button" className="notch-stop" onClick={onStop}>Stop</button>
+          {isProcessing ? <button type="button" className="notch-stop" onClick={onStop} aria-label="Stop generating"><CraftIcon name="stop" size={14} filled /> Stop</button>
             : <PrimaryButton ripple={Boolean(input.trim())} className="notch-expand glass-send" onClick={input.trim() ? handleSend : expandComposer}
-                disabled={disabled || isUploading || isCapturing} aria-label={input.trim() ? "Send prompt" : "Expand composer"}>↑</PrimaryButton>}
+                disabled={disabled || isUploading || isCapturing} aria-label={input.trim() ? "Send prompt" : "Expand composer"}><CraftIcon name="send" size={17} /></PrimaryButton>}
         </div>
       </div>
 
+      {route && <div className="composer-route" data-zero={route.zero || undefined} aria-live="polite">
+        <span className="composer-route-dot" aria-hidden="true" />
+        <span>{route.label}</span>
+        <span className="composer-route-hint">{route.zero ? "Answered on the edge, free" : "Shift + Enter for a new line"}</span>
+      </div>}
       {(isUploading || isCapturing || isDragOver || uploadError || attachedMedia || imagePreview) && <div className="composer-context">
         {(isUploading || isCapturing || isDragOver) && (
           <p className="action-status" role="status">

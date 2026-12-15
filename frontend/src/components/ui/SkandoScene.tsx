@@ -10,6 +10,13 @@ type Pose = "idle" | "thinking" | "success" | "listening";
 const asset = `${import.meta.env.BASE_URL}mascots/skando.glb`;
 let model: ReturnType<GLTFLoader["loadAsync"]> | undefined;
 
+let hero: Promise<Awaited<ReturnType<GLTFLoader["loadAsync"]>> | null> | undefined;
+/** Realistic Meshy-generated Skando for the intro finale; resolves null when the file isn't there. */
+export function getHeroModel() {
+  hero ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}mascots/skando-hd.glb`).catch(() => null);
+  return hero;
+}
+
 export function getModel() {
   model ??= new GLTFLoader().loadAsync(asset).catch(error => { model = undefined; throw error; });
   return model;

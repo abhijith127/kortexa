@@ -26,3 +26,24 @@ html body .skando-fallback {
 button.korti[data-movement="Corner"], button.korti[data-movement="Quiet"] { cursor: pointer; }
 .skando-actions summary { cursor: pointer; }
 .skando-actions[open] summary { margin-block-end: 8px; }
+
+/* ---------- Photoreal Skando (default look) ---------- */
+html body .skando-human { display: grid; place-items: end center; overflow: visible; }
+.skando-human-figure {
+  position: relative; z-index: 1; height: 100%; width: auto; max-width: 100%; object-fit: contain;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / .08)) drop-shadow(0 6px 10px rgb(0 0 0 / .45));
+  animation: skando-breathe 4.2s ease-in-out infinite;
+  transition: filter 300ms ease;
+}
+.skando-human-shadow { position: absolute; z-index: 0; bottom: -2%; left: 50%; width: 62%; height: 8%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent); }
+.skando-human-aura { position: absolute; z-index: 0; inset: 8% 10% 0; border-radius: 40%; opacity: 0; background: radial-gradient(closest-side, rgb(139 124 255 / .45), transparent); filter: blur(10px); transition: opacity 300ms ease; }
+@keyframes skando-breathe { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.012, 1.018) rotate(-.4deg); } }
+.skando-human[data-state="thinking"] .skando-human-aura { opacity: 1; animation: skando-aura 1.6s ease-in-out infinite; }
+.skando-human[data-state="thinking"] .skando-human-figure { filter: drop-shadow(0 0 6px rgb(139 124 255 / .7)) drop-shadow(0 6px 10px rgb(0 0 0 / .45)); }
+.skando-human[data-state="listening"] .skando-human-aura { opacity: .8; background: radial-gradient(closest-side, rgb(94 200 255 / .45), transparent); }
+.skando-human[data-state="success"] .skando-human-figure { animation: skando-hop 520ms cubic-bezier(.34, 1.56, .64, 1) 1, skando-breathe 4.2s ease-in-out 520ms infinite; }
+@keyframes skando-aura { 0%, 100% { opacity: .45; scale: .96; } 50% { opacity: 1; scale: 1.04; } }
+@keyframes skando-hop { 0% { translate: 0 0; } 40% { translate: 0 -10%; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skando-human-figure, .skando-human-aura { animation: none !important; } }
+:root.reduce-motion .skando-human-figure, :root.reduce-motion .skando-human-aura { animation: none !important; }

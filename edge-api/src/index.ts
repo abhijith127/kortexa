@@ -1,3 +1,5 @@
+import { researchRouter } from "./research/router";
+import { syncRouter } from "./sync/router";
 /**
  * Kortexa Edge API - Main Entry Point
  * Ultra-low-token, ₹0-infrastructure AI Agent
@@ -11,6 +13,8 @@ import { initializeGates } from "./gates";
 import { getOrCreateDatabaseUser, resolveSupabaseIdentity } from "./auth/session";
 import type { Database } from "./gates";
 import { adaptD1Database, type D1DatabaseBinding } from "./db/d1";
+import { billingRouter, billingWebhook, requireFeature, planFor } from "./billing/router";
+import { PLANS } from "./billing/plans";
 
 type AppBindings = Record<string, unknown> & {
   DB: Database;
@@ -27,7 +31,7 @@ const app = new Hono<{ Bindings: AppBindings }>();
 
 // Health remains public; application routes require a verified Supabase session.
 app.use("*", async (c, next) => {
-  if (c.req.path === "/health") {
+  if (c.req.path === "/health" || c.req.path === "/billing/webhook") {
     await next();
     return;
   }
@@ -68,6 +72,35 @@ app.use("*", async (c, next) => {
   await initializeGates(db, c);
   await next();
 });
+
+// Plan gating (server-side). Daily-metered features:
+app.post("/billing/webhook", billingWebhook);
+app.use("/images/generate", requireFeature("image_gen"));
+app.use("/videos/generate", requireFeature("video_gen"));
+app.use("/agent/stream", requireFeature("studio_forge"));
+app.use("/plugins", async (c, next) => c.req.method === "POST" ? requireFeature("plugins")(c, next) : next());
+// Count-limited features (Free gets one connector and one project in total):
+const countGate = (feature: "connectors" | "projects", table: string) => async (c: any, next: () => Promise<void>) => {
+  if (c.req.method !== "POST") return next();
+  const limit = PLANS[await planFor(c)].limits[feature];
+  if (limit !== Number.POSITIVE_INFINITY) {
+    const { rows } = await (c.env.DB as Database).query(`SELECT count(*) AS n FROM ${table} WHERE user_id = ?`, [c.get("userId")]);
+    if (Number(rows[0]?.n ?? 0) >= limit) return c.json({
+      error: `Free includes ${limit} ${feature === "connectors" ? "connector" : "project"}. Upgrade to Pro for unlimited ${feature}.`,
+      diagnostics: { code: "PLAN_REQUIRED", feature, limit, used: Number(rows[0]?.n ?? 0), upgradeTo: "pro", retryable: false },
+    }, 402);
+  }
+  return next();
+};
+app.use("/mcp", countGate("connectors", "mcp_servers"));
+app.use("/workspaces", countGate("projects", "workspaces"));
+app.route("/billing", billingRouter);
+app.route("/sync", syncRouter);
+app.use("/research", requireFeature("research"));
+// Local App Bridge control is a Max feature.
+app.use("/mcp/servers", requireFeature("agent_bridge"));
+app.use("/mcp/servers/*", requireFeature("agent_bridge"));
+app.route("/research", researchRouter);
 
 // Health check endpoint (Gate 0 - no tokens)
 app.get("/health", (c) => c.json({ status: "ok", service: "kortexa-edge-api", version: "2.0.0" }));

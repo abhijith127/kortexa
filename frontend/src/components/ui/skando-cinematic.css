@@ -82,3 +82,29 @@ html body .glass-boot-overlay:has(.skando-cinematic) .glass-boot-skip {
 }
 @media (forced-colors: active) { .skando-cinematic { forced-color-adjust: none; } }
 .skando-montage-track { filter: blur(var(--montage-blur, 0)); }
+
+/* V2 montage: flat, centred, same-size cards (no 3D swing that pushed late cards off screen). */
+.skando-montage { background: radial-gradient(ellipse 70% 60% at 50% 45%, #1b1840 0%, #0b0b12 60%, #050508 100%); perspective: none; }
+.skando-montage-track { --panel-step: min(80vw, 440px); gap: 28px; transform: translateX(calc(-1 * (var(--panel-step) / 2 + var(--montage-track) * (var(--panel-step) + 28px)))); transform-origin: center; }
+.skando-feature {
+  padding: 32px; border-radius: 22px; border: 1px solid rgb(255 255 255 / .1);
+  background: linear-gradient(180deg, rgb(28 27 38 / .92), rgb(18 18 25 / .92)); box-shadow: 0 30px 80px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(139 124 255 / .08);
+  font-family: "Geist", "Inter", system-ui, sans-serif; opacity: .28; transform: scale(.94);
+  transition: opacity .3s cubic-bezier(.16,1,.3,1), transform .3s cubic-bezier(.16,1,.3,1);
+}
+.skando-feature[data-active="true"] { opacity: 1; transform: none; box-shadow: 0 30px 80px -30px rgb(0 0 0 / .8), 0 0 60px -12px rgb(139 124 255 / .45); }
+.skando-feature-kicker { display: inline-block; margin-bottom: 14px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #a99dff; }
+.skando-feature h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(2rem, 4.4vw, 2.6rem); letter-spacing: -.01em; line-height: 1.05; }
+.skando-feature p { margin: 10px 0 22px; font-size: 14px; color: #b4b3c0; }
+.skando-feature li { padding: 10px 14px; border-radius: 12px; border: 1px solid rgb(255 255 255 / .08); background: rgb(255 255 255 / .03); font-size: 14px; color: #ecebf1; }
+.skando-feature li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; border-radius: 50%; background: #8b7cff; box-shadow: 0 0 8px #8b7cff; vertical-align: middle; }
+.skando-feature[data-active="true"] li { animation: skando-li .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes skando-li { from { opacity: 0; transform: translateY(6px); } }
+html body .glass-boot-overlay:has(.skando-cinematic) .glass-boot-skip, html body .skando-cinema-sound { border-radius: 999px; font-family: "Geist", system-ui, sans-serif; font-size: 13px; background: rgb(17 17 24 / .8); backdrop-filter: blur(10px); }
+.skando-feature { --stagger-step: 40ms; }
+
+/* Intro film (media/intro-film): full-bleed on a laptop, letterboxed on a phone. */
+.intro-film { position: absolute; inset: 0; display: grid; place-items: center; background: #050508; }
+.intro-film video { width: 100%; height: 100%; object-fit: contain; background: #050508; }
+.intro-film.is-still { background: #050508 center / contain no-repeat; }
+html body .glass-boot-overlay:has(.intro-film) .glass-boot-skip { color: #f5f6fa; border-color: rgb(255 255 255 / .24); background: rgb(17 17 24 / .8); border-radius: 999px; backdrop-filter: blur(10px); font-size: 13px; }

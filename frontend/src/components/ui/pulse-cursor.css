@@ -60,3 +60,41 @@
 @keyframes pulse-input { from { opacity:.55; } to { opacity:.95; } }
 
 .forge-pulse:not([data-mode="canvas"]) .pulse-orbit { display: none; }
+
+/* ---- Top-layer host (popover) + enhanced liquid-glass cursor ---- */
+.forge-pulse:popover-open { inset: auto; top: 0; left: 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
+.forge-pulse[data-mode="canvas"] .forge-pulse-shape,
+.forge-pulse:not([data-mode]) .forge-pulse-shape {
+  width: 10px; height: 10px;
+  border: 1.5px solid #fff;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c9bcff 55%, #8b7cff);
+  box-shadow: 0 0 0 1px rgb(11 13 28 / .55), 0 0 14px 3px rgb(139 124 255 / .55);
+}
+/* soft halo that breathes around the dot, readable on light and dark surfaces */
+.forge-pulse .forge-pulse-shape::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px;
+  border-radius: 50%; translate: -50% -50%;
+  border: 1px solid rgb(255 255 255 / .28);
+  background: radial-gradient(circle, rgb(139 124 255 / .10), transparent 70%);
+  backdrop-filter: blur(1.5px) saturate(1.4);
+  transition: width 160ms var(--ease-out, ease-out), height 160ms var(--ease-out, ease-out), opacity 160ms;
+  pointer-events: none;
+}
+.forge-pulse[data-mode="interactive"] .forge-pulse-shape::before,
+.forge-pulse[data-mode="code"] .forge-pulse-shape::before { opacity: 0; }
+.forge-pulse[data-mode="input"] .forge-pulse-shape { width: 3px; height: 20px; border-radius: 2px; border: 0; background: linear-gradient(#c9bcff, #5ec8ff); box-shadow: 0 0 10px #8b7cff; }
+.forge-pulse[data-mode="input"] .forge-pulse-shape::before { opacity: 0; }
+.forge-pulse[data-mode="interactive"] .forge-pulse-shape { border-color: rgb(201 188 255 / .75); background: rgb(139 124 255 / .07); box-shadow: 0 0 0 1px rgb(255 255 255 / .06) inset, 0 0 18px rgb(139 124 255 / .25); }
+
+/* ---- Smart cost badge + clearer working orbit ---- */
+.pulse-cost {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none;
+  font: 700 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .01em;
+  padding: 4px 7px; border-radius: 999px; color: #0b0d1c; background: #fbbf24;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  transform: translate3d(calc(var(--pulse-width, 24px) / 2 + 4px), calc(var(--pulse-height, 24px) / -2 - 14px), 0) scale(.8);
+  opacity: 0; transition: opacity .14s ease, transform .18s cubic-bezier(.2,.8,.2,1);
+}
+.forge-pulse[data-cost] .pulse-cost { opacity: 1; transform: translate3d(calc(var(--pulse-width, 24px) / 2 + 4px), calc(var(--pulse-height, 24px) / -2 - 14px), 0) scale(1); }
+.forge-pulse[data-free] .pulse-cost { background: #86efac; }
+.forge-pulse:not([data-precision]) .pulse-orbit { opacity: .62; width: 30px; height: 30px; border-width: 2px; }

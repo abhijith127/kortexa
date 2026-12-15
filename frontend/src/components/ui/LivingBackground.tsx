@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { connectBackgroundPointer } from "./livingBackgroundPointer";
 import "./living-background.css";
+import { AuroraCanvas } from "./AuroraCanvas";
 
 type Scene = "loading" | "landing" | "student" | "family" | "studio";
 
@@ -86,6 +87,7 @@ export function LivingBackground({ scene, thinking = false }: { scene: Scene; th
 
   return <div className="living-background" aria-hidden="true" data-paused={hidden || undefined}
     data-thinking={thinking || undefined}>
+    <AuroraCanvas scene={scene} thinking={thinking} />
     <div ref={field} className="living-background__field">
       <div className="living-background__glow living-background__glow--violet" />
       <div className="living-background__glow living-background__glow--blue" />
