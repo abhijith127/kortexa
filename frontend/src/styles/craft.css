@@ -1,0 +1,307 @@
+/*
+ * Kortexa craft layer — loaded last.
+ * Motion tokens, micro-interactions and polish from docs/ux-craft-upgrade.md.
+ * Rules: ease-out to enter/exit, ease-in-out to move, exits faster than enters,
+ * never animate from scale(0), no hover effects on touch, honour reduced motion.
+ */
+:root {
+  /* Easing */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  /* Durations: press < hover < enter; exit ~ 70% of enter */
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-enter: 220ms;
+  --dur-exit: 160ms;
+  --dur-move: 280ms;
+  /* Layered shadows (ambient + key + contact) */
+  --shadow-layered-sm: 0 1px 1px rgb(0 0 0 / .12), 0 2px 4px rgb(0 0 0 / .12), inset 0 1px rgb(255 255 255 / .05);
+  --shadow-layered-md: 0 1px 2px rgb(0 0 0 / .14), 0 4px 10px rgb(0 0 0 / .16), 0 12px 28px rgb(0 0 0 / .2), inset 0 1px rgb(255 255 255 / .06);
+  --shadow-layered-lg: 0 2px 4px rgb(0 0 0 / .14), 0 10px 22px rgb(0 0 0 / .2), 0 28px 60px rgb(0 0 0 / .3), inset 0 1px rgb(255 255 255 / .07);
+}
+
+/* ---------- Typography polish ---------- */
+:where(h1, h2, h3, .welcome-title, .glass-display) { line-height: 1.1; text-wrap: balance; letter-spacing: -.02em; }
+:where(p, li) { text-wrap: pretty; }
+:where(.dashboard-section-heading) { margin-top: 2.25rem; }
+:where(.quota-primary-line, .study-streak, .message-meta-badge, .token-receipt, td, .craft-roll, time) { font-variant-numeric: tabular-nums; }
+
+/* ---------- Press feedback: scale to .97, never smaller ---------- */
+:where(button, [role="button"], .glass-primary, .glass-ghost, .glass-pill):not(:disabled):not([aria-disabled="true"]) {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: var(--ease-out);
+}
+:where(button, [role="button"], .glass-primary, .glass-ghost, .glass-pill):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(.97);
+  transition-duration: var(--dur-press);
+}
+/* Send button: squash & stretch */
+html body .glass-send:not(:disabled):active { transform: scale(.92, .97); }
+
+/* Shaky-animation fix: promote transformed elements to their own layer */
+.craft-roll-strip, .craft-burst i, .starter-grid > *, .dashboard-recent-item { backface-visibility: hidden; transform: translateZ(0); }
+
+/* ---------- Bigger hit areas for small icon buttons ---------- */
+:where(.history-pin-btn, .history-delete-btn, .sign-out-btn, .sidebar-collapse-btn, .craft-copy) { position: relative; }
+:where(.history-pin-btn, .history-delete-btn, .sign-out-btn, .sidebar-collapse-btn)::before {
+  content: ""; position: absolute; inset: -8px; border-radius: inherit;
+}
+html body .history-delete-btn, html body .history-pin-btn, html body .sign-out-btn { display: inline-grid; place-items: center; }
+
+/* Sidebar collapse moves UI on screen: ease-in-out */
+html body .workspace-sidebar { transition-timing-function: var(--ease-in-out); }
+
+/* ---------- Hover effects only where hover exists ---------- */
+@media (hover: hover) and (pointer: fine) {
+  /* Card lift: scale + shadow "mid-air" */
+  html body .starter-grid > :is(button, .glass-pill) {
+    transition: transform var(--dur-enter) var(--ease-out), box-shadow var(--dur-enter) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+  }
+  html body .starter-grid > :is(button, .glass-pill):hover { transform: translateY(-2px); box-shadow: var(--shadow-layered-md); }
+  html body .starter-grid > :is(button, .glass-pill):hover .starter-icon { transform: scale(1.08) rotate(-4deg); }
+  /* Hover parent, move child */
+  html body .dashboard-recent-item:hover .dashboard-recent-arrow { transform: translateX(4px); }
+  html body .dashboard-recent-item:hover .dashboard-recent-mark { transform: translate(2px, -2px); }
+}
+html body .starter-icon, html body .dashboard-recent-arrow, html body .dashboard-recent-mark { display: inline-grid; transition: transform var(--dur-enter) var(--ease-spring); }
+
+/* ---------- Pop-in & origin-aware popovers (never from scale 0) ---------- */
+html body :is(.topbar-popover, .at-command-menu, [role="menu"], [role="listbox"]) { animation: craft-pop var(--dur-enter) var(--ease-out) both; }
+html body :is(.topbar-popover, [role="menu"]) { transform-origin: top center; }
+html body :is(.at-command-menu, [role="listbox"]) { transform-origin: bottom left; }
+@keyframes craft-pop { from { opacity: 0; scale: .96; translate: 0 -4px; } }
+
+/* Tooltips: first one waits, subsequent ones while moving show instantly */
+[data-tooltip]:is(:hover, :focus-visible)::after { animation: craft-fade var(--dur-hover) var(--ease-out) 350ms both; }
+:where(.agent-template-bar:hover) [data-tooltip]:is(:hover, :focus-visible)::after { animation-delay: 0ms; animation-duration: 0ms; }
+@keyframes craft-fade { from { opacity: 0; } }
+
+/* ---------- Icon/text swap with blur (in place, no layout jump) ---------- */
+.craft-copy {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 6px 12px; border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--glass-border, rgb(255 255 255 / .09)); background: transparent;
+  color: var(--text-secondary); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+}
+@media (hover: hover) { .craft-copy:hover { color: var(--text-primary); background: var(--glass-bg-hover, rgb(255 255 255 / .07)); } }
+.craft-copy[data-copied] { color: var(--success, #4ade80); border-color: rgb(74 222 128 / .35); }
+.craft-swap { display: inline-grid; }
+.craft-swap > * { grid-area: 1 / 1; transition: opacity var(--dur-hover) var(--ease-out), filter var(--dur-hover) var(--ease-out), scale var(--dur-hover) var(--ease-out); }
+.craft-swap-text { justify-items: start; }
+.craft-swap > [data-state="done"] { opacity: 0; filter: blur(4px); scale: .8; }
+[data-copied] .craft-swap > [data-state="idle"] { opacity: 0; filter: blur(4px); scale: .8; }
+[data-copied] .craft-swap > [data-state="done"] { opacity: 1; filter: blur(0); scale: 1; }
+
+/* Success check: draw the stroke */
+.craft-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-copied] .craft-check path, .craft-check.is-on path { animation: craft-draw 320ms var(--ease-out) 60ms forwards; }
+@keyframes craft-draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- Rolling numbers ---------- */
+.craft-roll { display: inline-flex; align-items: baseline; }
+.craft-roll-digit { display: inline-block; height: 1.15em; overflow: hidden; line-height: 1.15; vertical-align: bottom; }
+.craft-roll-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--digit) * -1.15em)); transition: transform 520ms var(--ease-out); }
+.craft-roll-strip > span { height: 1.15em; }
+
+/* ---------- Confetti burst (particles travel on arcs) ---------- */
+.craft-burst { position: fixed; z-index: 400; width: 0; height: 0; pointer-events: none; }
+.craft-burst i {
+  position: absolute; width: 6px; height: 9px; border-radius: 2px;
+  animation: craft-burst-x 900ms var(--ease-out) both, craft-burst-y 900ms cubic-bezier(.3, -.4, .7, 1) both;
+}
+@keyframes craft-burst-x { 0% { translate: 0 0; opacity: 1; } 100% { translate: var(--x) 0; opacity: 0; rotate: var(--r); } }
+@keyframes craft-burst-y { 0% { margin-top: 0; } 100% { margin-top: calc(var(--y) + 70px); } }
+
+/* ---------- Error shake ---------- */
+.craft-shake { animation: craft-shake 380ms var(--ease-out) both; }
+@keyframes craft-shake {
+  15% { translate: -6px 0; } 30% { translate: 5px 0; } 45% { translate: -4px 0; }
+  60% { translate: 3px 0; } 75% { translate: -1px 0; } 100% { translate: 0 0; }
+}
+html body .assistant-message.is-error { animation: craft-shake 380ms var(--ease-out) 120ms both; border-color: rgb(248 113 113 / .32); flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 18px 12px; }
+html body .assistant-message.is-error > p { margin: 0; }
+
+/* ---------- Shimmer text for "thinking" status (light sweep) ---------- */
+html body :is(.glass-thinking, .workspace-telemetry, .notch-status) {
+  background: linear-gradient(90deg, var(--text-secondary) 0%, var(--text-secondary) 40%, var(--text-primary) 50%, var(--text-secondary) 60%, var(--text-secondary) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: craft-shimmer 1.8s linear infinite;
+}
+@keyframes craft-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* ---------- Skeleton loader & reveal ---------- */
+.craft-skeleton { display: grid; gap: 10px; padding: 4px 0; }
+.craft-skeleton span { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--glass-bg, rgb(255 255 255 / .04)) 25%, var(--glass-bg-hover, rgb(255 255 255 / .08)) 50%, var(--glass-bg, rgb(255 255 255 / .04)) 75%); background-size: 200% 100%; animation: craft-skel 1.4s linear infinite; }
+.craft-skeleton span:nth-child(2) { width: 86%; } .craft-skeleton span:nth-child(3) { width: 62%; }
+@keyframes craft-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Answer text reveal: mask/clip-path from top on first paint */
+html body .chat-turn:has(+ :is(.thread-end, .session-receipt)) .assistant-message { animation: craft-reveal 420ms var(--ease-out) both; }
+@keyframes craft-reveal { from { clip-path: inset(0 0 100% 0 round 16px); opacity: .4; } to { clip-path: inset(0 0 0 0 round 16px); opacity: 1; } }
+
+/* Peak-end: the finishing meta chip pops once */
+html body .chat-turn:has(+ :is(.thread-end, .session-receipt)) .message-group.is-assistant .message-meta-badge { animation: craft-chip 360ms var(--ease-spring) 200ms both; }
+@keyframes craft-chip { from { opacity: 0; scale: .9; } }
+
+/* ---------- Input clear with dissolve ---------- */
+html body .prompt-input.craft-dissolve { animation: craft-dissolve var(--dur-enter) var(--ease-out); }
+@keyframes craft-dissolve { from { filter: blur(3px); opacity: .2; translate: 0 -4px; } }
+
+/* ---------- Like / pin button ---------- */
+html body .history-pin-btn[aria-pressed="true"] svg { animation: craft-like 360ms var(--ease-spring); }
+@keyframes craft-like { 0% { scale: .7; } 60% { scale: 1.25; } 100% { scale: 1; } }
+
+/* ---------- Checkbox check ---------- */
+html body input[type="checkbox"]:not([role="switch"]) {
+  appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center;
+  width: 18px; height: 18px; margin: 0; flex: none; border-radius: 5px;
+  border: 1.5px solid var(--glass-border-strong, rgb(255 255 255 / .2)); background: transparent; cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+}
+html body input[type="checkbox"]:not([role="switch"])::before {
+  content: ""; width: 10px; height: 10px; scale: .5; opacity: 0;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  background: #0b0d18; transition: scale var(--dur-enter) var(--ease-spring), opacity var(--dur-hover) var(--ease-out);
+}
+html body input[type="checkbox"]:not([role="switch"]):checked { background: var(--accent-primary, #8b7cff); border-color: transparent; }
+html body input[type="checkbox"]:not([role="switch"]):checked::before { scale: 1; opacity: 1; }
+html body input[type="checkbox"]:not([role="switch"]):focus-visible { outline: 2px solid var(--accent-primary, #8b7cff); outline-offset: 2px; }
+
+/* ---------- Toast open/close (undo) uses existing keyframes; just tune timing ---------- */
+html body .undo-toast.glass-card { animation-duration: var(--dur-enter); animation-timing-function: var(--ease-out); box-shadow: var(--shadow-layered-lg); }
+html body .undo-toast.glass-card[data-leaving] { animation-duration: var(--dur-exit); }
+
+/* ---------- Layered shadows on raised cards ---------- */
+html body :is(.dashboard-recent-item, .weekly-recap-card, .proactive-nudge-card) { box-shadow: var(--shadow-layered-sm); }
+
+/* ---------- Empty state with CTA ---------- */
+.craft-empty { display: grid; gap: 10px; justify-items: start; padding: 12px 4px; }
+.craft-empty p { margin: 0; color: var(--text-secondary); font-size: .82rem; }
+.craft-empty button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 12px;
+  border-radius: var(--radius-pill, 999px); border: 1px solid var(--glass-border-strong, rgb(255 255 255 / .16));
+  background: var(--glass-bg, rgb(255 255 255 / .04)); color: var(--text-primary); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+
+/* ---------- Reduced motion: keep opacity, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .craft-shake, html body .assistant-message.is-error, html body .chat-turn:has(+ :is(.thread-end, .session-receipt)) .assistant-message,
+  html body :is(.glass-thinking, .workspace-telemetry, .notch-status), .craft-skeleton span, html body .history-pin-btn svg { animation: none !important; }
+  html body :is(.glass-thinking, .workspace-telemetry, .notch-status) { color: var(--text-secondary); background: none; }
+  .craft-roll-strip { transition: none; }
+  :where(button, [role="button"]):active { transform: none !important; }
+}
+:root.reduce-motion :is(.craft-shake, .assistant-message.is-error, .chat-turn:has(+ :is(.thread-end, .session-receipt)) .assistant-message, .glass-thinking, .workspace-telemetry, .notch-status, .craft-skeleton span) { animation: none !important; }
+:root.reduce-motion :is(.glass-thinking, .workspace-telemetry, .notch-status) { color: var(--text-secondary); background: none; }
+:root.reduce-motion .craft-roll-strip { transition: none; }
+
+/* ---------- Token architecture UI ---------- */
+html body .route-chip { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+html body .route-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #8b7cff; box-shadow: 0 0 8px #8b7cff; }
+html body .route-chip.is-zero::before { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+html body .route-chip.is-zero { color: #bbf7d0; border-color: rgb(74 222 128 / .28); background: rgb(74 222 128 / .07); }
+.session-receipt { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 20px auto 4px; padding: 8px 14px; width: fit-content; max-width: 100%;
+  border: 1px dashed var(--glass-border-strong, rgb(255 255 255 / .16)); border-radius: 999px; color: var(--text-tertiary, rgb(245 246 250 / .45)); font-size: .74rem; font-variant-numeric: tabular-nums; }
+.session-receipt b { color: var(--text-primary); font-weight: 700; }
+html body .topbar-chip.budget-chip { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.budget-ring { width: 16px; height: 16px; flex: none; transform: rotate(-90deg); }
+.budget-ring circle { fill: none; stroke-width: 2.6; }
+.budget-ring circle:first-child { stroke: rgb(255 255 255 / .14); }
+.budget-ring circle:last-child { stroke: #4ade80; stroke-linecap: round; stroke-dasharray: 50.27; transition: stroke-dashoffset 600ms var(--ease-out); }
+html body .budget-chip.is-low .budget-ring circle:last-child { stroke: #fbbf24; }
+html body .budget-chip.is-low { border-color: rgb(251 191 36 / .4); }
+.budget-detail { display: grid; gap: 8px; margin: 10px 0; }
+.budget-detail p { margin: 0; color: var(--text-secondary); font-size: .78rem; line-height: 1.5; }
+.budget-detail b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.budget-bar { height: 6px; border-radius: 999px; background: rgb(255 255 255 / .08); overflow: hidden; }
+.budget-bar span { display: block; height: 100%; width: calc(var(--fill) * 100%); border-radius: inherit; background: linear-gradient(90deg, #4ade80, #5ec8ff); transition: width 600ms var(--ease-out); }
+.budget-warn { color: #fde68a !important; }
+
+/* ---------- Kortexa glow composer ---------- */
+@property --glow-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+html body .prompt-composer.kortexa-glow {
+  --glow-a: #8b7cff; --glow-b: #5ec8ff; --glow-c: #f0abfc; --glow-strength: .45;
+  overflow: visible;
+  transition: box-shadow var(--dur-enter) var(--ease-out), border-color var(--dur-enter) var(--ease-out);
+  box-shadow: 0 0 0 1px rgb(139 124 255 / .12), 0 10px 40px -8px rgb(94 120 255 / calc(var(--glow-strength) * .55)), var(--shadow-layered-md);
+}
+html body .prompt-composer.kortexa-glow::before {
+  content: ""; position: absolute; z-index: -1; inset: -1.5px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--glow-angle), var(--glow-a), var(--glow-b), var(--glow-c), var(--glow-a));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .55; animation: kortexa-glow-spin 6s linear infinite;
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+html body .prompt-composer.kortexa-glow:focus-within { border-color: transparent; --glow-strength: .9; }
+html body .prompt-composer.kortexa-glow:focus-within::before { opacity: 1; }
+html body .prompt-composer.kortexa-glow[data-route="zero"] { --glow-a: #4ade80; --glow-b: #5ec8ff; --glow-c: #a7f3d0; }
+html body .prompt-composer.kortexa-glow[data-route="zero"]:focus-within { box-shadow: 0 0 0 1px rgb(74 222 128 / .18), 0 12px 44px -8px rgb(74 222 128 / .45), var(--shadow-layered-md); }
+html body .prompt-composer.kortexa-glow[data-route="thinking"]::before { opacity: 1; animation-duration: 1.6s; }
+html body .prompt-composer.kortexa-glow[data-route="thinking"] { --glow-strength: 1; }
+@keyframes kortexa-glow-spin { to { --glow-angle: 360deg; } }
+
+.composer-route { display: flex; align-items: center; gap: 8px; padding: 2px 14px 8px; color: var(--text-tertiary, rgb(245 246 250 / .45)); font-size: .72rem; font-variant-numeric: tabular-nums; animation: craft-fade var(--dur-enter) var(--ease-out); }
+.composer-route > span:nth-child(2) { color: #c7c2ff; font-weight: 600; }
+.composer-route[data-zero] > span:nth-child(2) { color: #86efac; }
+.composer-route-dot { width: 6px; height: 6px; border-radius: 50%; background: #8b7cff; box-shadow: 0 0 8px #8b7cff; }
+.composer-route[data-zero] .composer-route-dot { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.composer-route-hint { margin-left: auto; }
+@media (max-width: 520px) { .composer-route-hint { display: none; } }
+html body .notch-stop { display: inline-flex; align-items: center; gap: 6px; }
+html body .notch-mic svg, html body .glass-send svg { display: block; }
+
+@media (prefers-reduced-motion: reduce) { html body .prompt-composer.kortexa-glow::before { animation: none; } }
+:root.reduce-motion .prompt-composer.kortexa-glow::before { animation: none; }
+
+/* ---------- Answer layout ---------- */
+html body .output-card-title { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); }
+html body .output-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgb(139 124 255 / .14); color: #c7c2ff; }
+.answer-steps { counter-reset: step; display: grid; gap: 10px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.answer-steps li { counter-increment: step; position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; color: var(--text-primary); line-height: 1.55; }
+.answer-steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgb(139 124 255 / .4); background: rgb(139 124 255 / .1); color: #c7c2ff; font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.answer-steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 28px; bottom: -8px; width: 1px; background: linear-gradient(rgb(139 124 255 / .35), transparent); }
+.answer-steps li > * { margin: 0; }
+html body .chat-turn:has(+ :is(.thread-end, .session-receipt)) .answer-steps li, html body .chat-turn:has(+ :is(.thread-end, .session-receipt)) .answer-steps li { animation: craft-step var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes craft-step { from { opacity: 0; translate: 0 4px; } }
+
+/* Route line replaces the disclaimer while typing; the glow ring is the focus indicator. */
+html body .composer-dock:has(.composer-route) > .composer-note { visibility: hidden; }
+html body .prompt-composer.kortexa-glow .composer-route { position: absolute; left: 8px; right: 8px; top: calc(100% + 6px); padding: 0 6px; }
+html body .prompt-composer.kortexa-glow .prompt-input:focus-visible { outline: none; }
+.answer-step-body { display: grid; gap: 4px; min-width: 0; }
+.answer-step-body > * { margin: 0; }
+
+/* ---------- Interactive aurora background ---------- */
+.aurora-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s var(--ease-out); image-rendering: auto; }
+.aurora-canvas[data-ready] { opacity: 1; }
+/* The shader replaces the static CSS glows; keep them faint as a no-WebGL fallback layer. */
+.living-background:has(.aurora-canvas[data-ready]) .living-background__field { opacity: .35; mix-blend-mode: screen; }
+:root[data-theme="contrast"] .aurora-canvas { display: none; }
+:root[data-theme="light"] .aurora-canvas { display: none; }
+
+/* Sidebar secondary links: icon + label on one row */
+html body .workspace-sidebar .creation-library-link { box-sizing: border-box; margin-inline: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 12px; font-size: .86rem; font-weight: 600; text-align: left; }
+html body .workspace-sidebar .creation-library-link svg { flex: none; opacity: .8; }
+html body .sidebar-footer .plan-chip { white-space: nowrap; flex: none; }
+
+/* Top bar: one tidy row on narrow screens; secondary options scroll sideways instead of wrapping to 3 rows */
+@media (max-width: 900px) {
+  html body .workspace-topbar.compact-topbar { flex-wrap: nowrap; gap: 8px; }
+  html body .workspace-topbar .topbar-secondary { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; justify-content: flex-start; mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+  html body .workspace-topbar .topbar-secondary::-webkit-scrollbar { display: none; }
+  html body .workspace-topbar .topbar-secondary > * { flex: none; }
+}
+@media (max-width: 560px) {
+  html body .workspace-topbar.compact-topbar { flex-wrap: wrap; }
+  html body .workspace-topbar .topbar-secondary { flex-basis: 100%; }
+}
+
+.mascot-look-switch { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .82rem; color: var(--text-secondary); }
+.mascot-look-switch span { margin-right: auto; }
+.mascot-look-switch button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--glass-border); border-radius: 999px; background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
+.mascot-look-switch button[aria-checked="true"] { background: rgb(139 124 255 / .18); border-color: rgb(139 124 255 / .5); color: var(--text-primary); }

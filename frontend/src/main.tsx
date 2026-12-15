@@ -46,10 +46,15 @@ import "./index.css";
 import { App } from "./App";
 import { KortiCompanion } from "./components/ui/KortiCompanion";
 import "./styles/obsidian-glass.css";
-import { readGlassTheme } from "./components/ui/Glass";
+import { applyTheme, watchSystemTheme } from "./components/ui/Glass";
 import "./styles/glass-system.css";
+import "./styles/craft.css";
+import "./styles/liquid-glass-pro.css";
+import "./styles/kortexa-v2.css";
+import "./styles/agent.css";
 
-document.documentElement.dataset.theme = readGlassTheme();
+applyTheme();
+watchSystemTheme();
 
 const root = createRoot(document.getElementById("root")!);
 root.render(<><App /><KortiCompanion /></>);

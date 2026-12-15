@@ -44,7 +44,7 @@ export interface RateLimitOptions {
   tpd?: number; // Tokens per day
 }
 
-const DAILY_TOKEN_CAP = 10_000;
+const DAILY_TOKEN_CAP = 300_000; // platform ceiling; each user's plan sets users.token_limit
 
 export class RateLimitGate {
   private db: Database;
@@ -233,7 +233,7 @@ export class RateLimitGate {
              tokens_remaining = MIN(
                MAX(
                  0,
-                 MIN(COALESCE((SELECT token_limit FROM users WHERE id = ?), 10000), 10000)
+                 MIN(COALESCE((SELECT token_limit FROM users WHERE id = ?), 10000), 300000)
                    - MAX(0, tokens_used - ?)
                ),
                tokens_remaining + ?

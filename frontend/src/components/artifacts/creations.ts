@@ -1,4 +1,5 @@
 import { apiFetch, readApiError, readApiJson } from "../../auth/supabase";
+import { listSyncedCreations, pushSync } from "../../lib/accountSync";
 
 export const creationKinds = { image: "Image", deck: "Deck", doc: "Document", video: "Video" } as const;
 export type CreationKind = keyof typeof creationKinds;
@@ -38,11 +39,51 @@ function storage<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => ID
   });
 }
 
-export function listCreations(account: string) {
-  return storage<Creation[]>("readonly", store => store.index("account").getAll(account));
+/** Synced copy of a creation: media travels as a data URL when it is small enough. */
+type SyncedCreation = Omit<Creation, "media"> & { mediaDataUrl?: string };
+const MAX_SYNC_MEDIA = 600_000;
+const syncKey = (id: string) => `creation:${id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64)}`;
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
-export function saveCreation(creation: Creation) {
-  return storage("readwrite", store => store.put(creation));
+
+async function pushCreation(creation: Creation) {
+  const { media, ...rest } = creation;
+  const payload: SyncedCreation = { ...rest };
+  // Images up to ~600 KB sync; videos and larger files stay on this device.
+  if (media && media.size <= MAX_SYNC_MEDIA && media.type.startsWith("image/")) payload.mediaDataUrl = await blobToDataUrl(media);
+  if (media && !payload.mediaDataUrl) return; // nothing useful to sync without the media
+  await pushSync(syncKey(creation.id), payload);
+}
+
+export async function listCreations(account: string) {
+  const local = await storage<Creation[]>("readonly", store => store.index("account").getAll(account));
+  // Bring in creations saved from the user's other devices.
+  const known = new Set(local.map(item => item.id));
+  const remote = (await listSyncedCreations<SyncedCreation>()).map(item => item.payload)
+    .filter(item => item && typeof item.id === "string" && item.account === account && !known.has(item.id));
+  for (const item of remote) {
+    const { mediaDataUrl, ...rest } = item;
+    let media: Blob | undefined;
+    if (mediaDataUrl && imageDataUrlPattern.test(mediaDataUrl)) {
+      try { media = await (await fetch(mediaDataUrl)).blob(); } catch { continue; }
+    }
+    const creation: Creation = { ...rest, media };
+    await storage("readwrite", store => store.put(creation)).catch(() => undefined);
+    local.push(creation);
+  }
+  return local;
+}
+export async function saveCreation(creation: Creation) {
+  const result = await storage("readwrite", store => store.put(creation));
+  void pushCreation(creation).catch(() => undefined);
+  return result;
 }
 
 function parseSlides(output: string): Slide[] {

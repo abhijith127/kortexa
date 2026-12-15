@@ -15,9 +15,11 @@ export function DrawerSlider<T extends string | boolean>({ options, label, value
   return <SegmentedControl options={options} label={label} value={draft} onChange={setDraft} onCommit={onCommit} />;
 }
 
-export function HeaderChip({ label, value, children, className = "", width = 350 }: {
+export function HeaderChip({ label, value, children, className = "", width = 350, icon, chipClassName = "" }: {
   label: string;
   value: string;
+  icon?: ReactNode;
+  chipClassName?: string;
   children: (close: () => void) => ReactNode;
   className?: string;
   width?: number;
@@ -103,11 +105,11 @@ export function HeaderChip({ label, value, children, className = "", width = 350
   }
 
   return <>
-    <Pill ref={trigger} className="topbar-chip" aria-label={`${label}: ${value}`} aria-expanded={open && !leaving}
+    <Pill ref={trigger} className={`topbar-chip ${chipClassName}`} aria-label={`${label}: ${value}`} aria-expanded={open && !leaving}
       aria-controls={open ? id : undefined} onClick={() => {
         if (open && !leaving) setLeaving(true);
         else { setLeaving(false); setOpen(true); }
-      }}>{value}</Pill>
+      }}>{icon}{value}</Pill>
     {open && createPortal(<div id={id} ref={panel} className={`glass-panel glass-card topbar-popover ${className}`} role="group" aria-label={label} data-leaving={leaving || undefined} {...(leaving ? { inert: "" } : {})}>
       {children(close)}
     </div>, document.body)}

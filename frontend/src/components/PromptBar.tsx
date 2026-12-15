@@ -1,4 +1,7 @@
 import { workspaceSound } from "./ui/WorkspaceFeedback";
+import { CraftIcon, shake } from "./ui/craft";
+import { previewRoute } from "../lib/routePreview";
+import { prefersStillness } from "./ui/glassMotion";
 import { ComposerAttach } from "./ui/ComposerAttach";
 import { Composer, Pill, PrimaryButton } from "./ui/Glass";
 import { apiFetch, readApiError, readApiJson } from "../auth/supabase";
@@ -7,7 +10,8 @@ import { apiFetch, readApiError, readApiJson } from "../auth/supabase";
  * Redesigned for Claude × Gemini × Copilot × Grok inspired workspace
  */
 
-import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { useAgentTyping, useTypedText } from "../lib/agentTyping";
 import type { CSSProperties } from "react";
 
 import { AtTokens, useAtCommands } from "./ui/AtCommandMenu";
@@ -23,6 +27,13 @@ interface PromptBarProps {
   onStop: () => void;
   onProcess: (prompt: string, media?: { dataUrl: string; name: string; type: string }) => Promise<void>;
   disabled: boolean;
+  depth?: "brief" | "balanced" | "deep";
+  /** Changes response depth from the box's own menu (moved here from the top bar). */
+  onDepth?: (depth: "brief" | "balanced" | "deep") => void;
+  /** Live status of the agent while it works, typed into the box. */
+  status?: string;
+  /** Unsent text is kept under this key, so a refresh or a switch of session does not lose it. */
+  draftKey?: string;
 }
 
 // Extend Window interface for SpeechRecognition
@@ -33,8 +44,39 @@ declare global {
   }
 }
 
-export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled }: PromptBarProps) {
-  const [input, setInput] = useState("");
+const studentIdeas = ["Explain recursion simply", "∫ x² dx from 0 to 3", "Make a deck on photosynthesis", "Plan my week around exams", "Fix the error in my C code", "Quiz me on DBMS normal forms"];
+const personalIdeas = ["Plan a 3-day trip to Goa", "Write a polite follow-up email", "Split ₹2,400 between 3 people", "Summarise this PDF for me", "Make a weekly workout plan"];
+const depthLabels = { brief: "Brief", balanced: "Balanced", deep: "Deep" } as const;
+const depthHints = { brief: "Short and fast", balanced: "Clear, with steps", deep: "Full reasoning · Pro" } as const;
+
+export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabel, onStop, onProcess, disabled, depth = "balanced", onDepth, status, draftKey }: PromptBarProps) {
+  const readDraft = (key?: string) => { try { return key ? localStorage.getItem(`kortexa-draft:${key}`) ?? "" : ""; } catch { return ""; } };
+  const [input, setInput] = useState(() => readDraft(draftKey));
+  const loadedKey = useRef(draftKey);
+  useEffect(() => {
+    if (loadedKey.current !== draftKey) { loadedKey.current = draftKey; setInput(readDraft(draftKey)); }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftKey || loadedKey.current !== draftKey) return;
+    const timer = window.setTimeout(() => {
+      try { input ? localStorage.setItem(`kortexa-draft:${draftKey}`, input) : localStorage.removeItem(`kortexa-draft:${draftKey}`); } catch { /* optional */ }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [input, draftKey]);
+  const [focused, setFocused] = useState(false);
+  const [depthOpen, setDepthOpen] = useState(false);
+  const ideas = useMemo(() => mode === "student" ? studentIdeas : personalIdeas, [mode]);
+  const agent = useAgentTyping(ideas, !input && !isProcessing && !focused && !disabled);
+  const thinking = useTypedText(isProcessing ? (status?.trim() || "Thinking") : "");
+  useEffect(() => {
+    if (!depthOpen) return;
+    const close = (event: PointerEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !(event.target as Element).closest?.(".composer-depth")) setDepthOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", close); };
+  }, [depthOpen]);
   const commands = useAtCommands(input, setInput);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -424,7 +466,20 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
 
   // Handle send
   const handleSend = async () => {
-    if (disabled || !input.trim()) return;
+    if (disabled) return;
+    if (!input.trim()) {
+      shake(promptInputRef.current?.closest(".prompt-composer") ?? promptInputRef.current);
+      return;
+    }
+    const box = composer.current;
+    if (box) { box.removeAttribute("data-launch"); void box.offsetWidth; box.setAttribute("data-launch", ""); window.setTimeout(() => box.removeAttribute("data-launch"), 460); }
+    const field = promptInputRef.current;
+    if (field && !prefersStillness()) {
+      field.classList.remove("craft-dissolve");
+      void field.offsetWidth;
+      field.classList.add("craft-dissolve");
+      window.setTimeout(() => field.classList.remove("craft-dissolve"), 260);
+    }
 
     // Mode-specific prompts
     let prompt = input;
@@ -505,9 +560,11 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
     });
   };
 
+  const route = !compact && !isProcessing && !attachedMedia ? previewRoute(input, depth, activeAlias) : null;
+
   return (
-    <Composer ref={composer} listening={isListening}
-      className={`prompt-composer morphing-composer ${compact ? "is-compact" : "is-expanded"} ${isProcessing ? "is-answering" : ""} ${isDragOver ? "is-drag-over" : ""}`}
+    <Composer ref={composer} listening={isListening} data-route={isProcessing ? "thinking" : route ? (route.zero ? "zero" : "ai") : undefined}
+      className={`prompt-composer morphing-composer kortexa-glow ${compact ? "is-compact" : "is-expanded"} ${isProcessing ? "is-answering" : ""} ${isDragOver ? "is-drag-over" : ""}`}
       data-lines={compact ? 1 : visibleLines}
       style={{ "--composer-lines": compact ? 1 : visibleLines } as CSSProperties}
       onBlur={event => {
@@ -540,7 +597,7 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
           <button type="button" className={`notch-mic ${isListening ? "is-listening" : ""}`} onClick={() => {
             setIsExpanded(true);
             void toggleListening();
-          }} disabled={disabled || isUploading} aria-label={isListening ? "Stop voice input" : "Start voice input"} aria-pressed={isListening}>◖))</button>
+          }} disabled={disabled || isUploading} aria-label={isListening ? "Stop voice input" : "Start voice input"} aria-pressed={isListening}><CraftIcon name={isListening ? "micOn" : "mic"} size={16} /></button>
           <ComposerAttach disabled={disabled || isUploading} accept="application/pdf,image/*"
             onUpload={event => { setIsExpanded(true); void handleFileUpload(event); }}
             onSnippet={() => {
@@ -569,21 +626,32 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
                 commands.update(event.target.value, event.target.selectionStart);
               }}
               onSelect={event => commands.caret(event.currentTarget.selectionStart)}
-              onBlur={commands.close}
-              placeholder="Ask Kortexa…"
+              onBlur={() => { setFocused(false); commands.close(); }}
+              placeholder={focused && agent.idea ? `${agent.idea}  ⇥` : focused ? "Ask Kortexa…" : ""}
               aria-label="Ask Kortexa"
               className="prompt-input" rows={1}
               disabled={disabled}
-              onFocus={() => { if (!returningFocus.current) setIsExpanded(true); }}
+              onFocus={() => { setFocused(true); if (!returningFocus.current) setIsExpanded(true); }}
               onClick={() => setIsExpanded(true)}
               onKeyDown={event => {
                 if (event.nativeEvent.isComposing || commands.onKeyDown(event)) return;
+                if (event.key === "Tab" && !event.shiftKey && !input && agent.idea) {
+                  event.preventDefault();
+                  commands.update(agent.idea, agent.idea.length);
+                  return;
+                }
+                if (event.key === "ArrowUp" && !input && !isProcessing) {
+                  event.preventDefault();
+                  window.dispatchEvent(new Event("prompt-recall"));
+                  return;
+                }
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
                   void handleSend();
                 }
               }}
             />
+            {!input && !focused && !isProcessing && <span className="composer-agent-type" aria-hidden="true">{agent.shown || "Ask Kortexa…"}<i className="composer-agent-caret" /></span>}
             {!compact && <div ref={lineMirror} className="composer-line-mirror" aria-hidden="true">
               {!input || input.endsWith("\n") ? input + "\u200b" : input}
             </div>}
@@ -592,16 +660,32 @@ export function PromptBar({ mode, activeAlias, isProcessing, zeroToken, poolLabe
         <div className="composer-right">
           {!compact && !isProcessing && <button type="button" className="composer-at-trigger composer-inline"
             aria-label="Browse @ skills" onClick={commands.browse}>@</button>}
+          {onDepth && !isProcessing && <div className="composer-depth">
+            <button type="button" className="composer-inline composer-depth-trigger" aria-haspopup="menu" aria-expanded={depthOpen}
+              onClick={() => setDepthOpen(open => !open)}>{depthLabels[depth]}<span aria-hidden="true">▾</span></button>
+            {depthOpen && <div className="composer-depth-menu" role="menu" aria-label="Response depth">
+              {(["brief", "balanced", "deep"] as const).map(value => <button key={value} type="button" role="menuitemradio" aria-checked={depth === value}
+                onClick={() => { setDepthOpen(false); onDepth(value); }}><strong>{depthLabels[value]}</strong><span>{depthHints[value]}</span></button>)}
+            </div>}
+          </div>}
           {!compact && <button type="button" className="composer-model composer-inline" aria-label={`Composer options, ${activeAlias}`}
             aria-expanded={showOptions} onClick={() => { setShowOptions(value => !value); }}>
             <span>{activeAlias}</span><span aria-hidden="true">⋯</span>
           </button>}
-          {isProcessing ? <button type="button" className="notch-stop" onClick={onStop}>Stop</button>
+          {isProcessing ? <button type="button" className="notch-stop" onClick={onStop} aria-label="Stop generating"><CraftIcon name="stop" size={14} filled /> Stop</button>
             : <PrimaryButton ripple={Boolean(input.trim())} className="notch-expand glass-send" onClick={input.trim() ? handleSend : expandComposer}
-                disabled={disabled || isUploading || isCapturing} aria-label={input.trim() ? "Send prompt" : "Expand composer"}>↑</PrimaryButton>}
+                disabled={disabled || isUploading || isCapturing} aria-label={input.trim() ? "Send prompt" : "Expand composer"}><CraftIcon name="send" size={17} /></PrimaryButton>}
         </div>
       </div>
 
+      {isProcessing && !compact && <div className="composer-thinking" role="status" aria-live="polite">
+        <span className="composer-thinking-orb" aria-hidden="true" /><span>{thinking}</span><span className="composer-thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+      </div>}
+      {route && <div className="composer-route" data-zero={route.zero || undefined} aria-live="polite">
+        <span className="composer-route-dot" aria-hidden="true" />
+        <span>{route.label}</span>
+        <span className="composer-route-hint">{route.zero ? "Answered on the edge, free" : "Shift + Enter for a new line"}</span>
+      </div>}
       {(isUploading || isCapturing || isDragOver || uploadError || attachedMedia || imagePreview) && <div className="composer-context">
         {(isUploading || isCapturing || isDragOver) && (
           <p className="action-status" role="status">

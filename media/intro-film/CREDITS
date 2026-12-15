@@ -1,0 +1,15 @@
+Kortexa intro film: credits for third-party material
+
+Fonts (SIL Open Font License 1.1; licence texts in fonts/):
+- Inter, by Rasmus Andersson. https://github.com/google/fonts/tree/main/ofl/inter
+- Inter Tight, by Rasmus Andersson. https://github.com/google/fonts/tree/main/ofl/intertight
+- JetBrains Mono, by JetBrains. https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
+
+Code:
+- engine.js is adapted from the Dark Tech Keynote style engine in Lemo-Opuscar
+  (https://github.com/lemomo-ai/lemo-opuscar, styles/dark-keynote/demo/engine.js), MIT License,
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab. Changes: import path, wordmark text.
+- Rendering, mixing and mastering tools from the same library (core/), MIT License.
+
+Music and sound: original, synthesized in code (mix.py). No samples or recordings.
+Pictures: drawn in code. No images, footage or generated images.

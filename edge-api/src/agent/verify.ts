@@ -24,7 +24,11 @@ export async function executeVerifyAndRepairLoop(
       verification = await check({ [path]: change.content });
       if (verification.passed) return { change, diagnostics, verification, attempts: attempt + 1 };
       diagnostics.push(verification.errorDigest);
-    } catch {
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.error(`Forge attempt ${attempt + 1} for ${path} failed: ${reason}`);
+      // A provider/network failure will not be fixed by asking the model again: stop early.
+      if (!/SEARCH|REPLACE|match|patch|valid file/i.test(reason)) { diagnostics.push([`Provider error: ${reason.slice(0, 200)}`]); break; }
       diagnostics.push(["Generate a valid file or unique exact SEARCH/REPLACE blocks against the original source."]);
     }
   }

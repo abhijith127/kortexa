@@ -2,7 +2,7 @@ import { useComposerVoice } from "../components/ui/useComposerVoice";
 import { ForgeActivity, ForgeTerminal } from "../components/studio/ForgeActivity";
 import { ForgeDiff } from "../components/studio/ForgeDiff";
 import { ComposerAttach } from "../components/ui/ComposerAttach";
-import { AnswerCard, Composer, GlassPanel, GhostButton, Pill, PrimaryButton, QuotaMeter, SegmentedControl, StatRow } from "../components/ui/Glass";
+import { AnswerCard, Composer, GlassPanel, GhostButton, Pill, PrimaryButton, QuotaMeter, SegmentedControl } from "../components/ui/Glass";
 import { transitionGlass } from "../components/ui/glassMotion";
 import type { CSSProperties } from "react";
 import { AgentWorkbench } from "../components/studio/AgentWorkbench";
@@ -68,6 +68,7 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
   const importedArtifact = useRef<string>();
   const drawerId = useId();
   const fileToggleRef = useRef<HTMLButtonElement>(null);
+  const toolsRef = useRef<HTMLDetailsElement>(null);
   const [file, setFile] = useState("src/components/StatusCard.tsx");
   const [drawerTab, setDrawerTab] = useState<"Memory" | "Permissions" | "Connectors">();
   const [pickElement, setPickElement] = useState(false);
@@ -335,7 +336,7 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
           if (commands.onKeyDown(event) || event.nativeEvent.isComposing || event.key !== "Enter" || event.shiftKey) return;
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
-        }} placeholder="Ask Forge or type @…" />
+        }} placeholder="Describe what to build or change…" />
       {voice.listening && <GhostButton onClick={voice.toggle} aria-label="Stop voice input">■</GhostButton>}
       <button type="button" aria-label="Browse @ skills" onClick={commands.browse}>@</button>
       {running ? <GhostButton onClick={forge.stop}>Stop</GhostButton> : <PrimaryButton ripple className="glass-send" type="submit" aria-label="Run Forge command" disabled={!command.trim()}>↑</PrimaryButton>}
@@ -370,50 +371,58 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
     })}</ul> : <p className="empty-state">{running ? "Forge is preparing the plan…" : "Describe a change to build a file-by-file plan."}</p>}
   </section>;
 
-  return <section className={`forge forge-design-${design.toLowerCase()}`} aria-label="Kortexa Forge" data-cursor="canvas">
+  const runTool = (action: () => void) => () => { if (toolsRef.current) toolsRef.current.open = false; action(); };
+  const buildHint = offline ? "Edge API is offline" : !project.tasks.length ? "Describe a change first: Forge plans the files, then you build them" : !queued ? "Every planned file is built" : "";
+
+  return <section className={`forge forge-v2 forge-design-${design.toLowerCase()}`} aria-label="Kortexa Studio" data-cursor="canvas">
     <header className="forge-header">
-      <div className="forge-identity"><span className="forge-logo brand-mark" aria-hidden="true">k</span><h1>Kortexa Forge</h1></div>
-      <div className="forge-command-actions">
+      <div className="forge-identity">
+        <span className="forge-logo brand-mark" aria-hidden="true">k</span><h1>Studio</h1>
         <select aria-label="Project" value={forge.selected} disabled={running || folderBusy} onChange={event => forge.select(Number(event.target.value))}>
           {forge.projects.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
         </select>
-        <GhostButton type="button" aria-expanded={showContext} onClick={() => setShowContext(open => !open)}>Build From My Kortexa</GhostButton>
+      </div>
+      <div className="forge-bar-actions">
         <SegmentedControl label="Forge engine" value={byok} onChange={onEngineChange}
-          options={[{ value: false, label: `Eco 10k (Bank: ${(bank / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })}k)` }, { value: true, label: "BYOK Unlimited" }]} />
-        <span className="forge-savings glass-pill" role="status"><i aria-hidden="true" />Tokens Saved: +{Math.max(savedTotal, project.saved).toLocaleString()}</span>
-        <GhostButton type="button" disabled={running || folderBusy} onClick={() => void mountFolder()}>Mount Local Folder</GhostButton>
-        <GhostButton type="button" onClick={() => void exportZip()}>Bundle .ZIP</GhostButton>
-        <GhostButton onClick={() => void exportZip(true)}>Export review</GhostButton>
-        <GhostButton disabled={running} onClick={forge.fork}>Fork session</GhostButton>
+          options={[{ value: false, label: `Eco · ${(bank / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k banked` }, { value: true, label: "Own key" }]} />
+        <span className="forge-quota" title={`Used this session: ${forge.usedTokens.toLocaleString()} tokens`}>
+          <QuotaMeter value={remaining} max={tokenLimit} /><b>{remaining.toLocaleString()}t</b> left
+        </span>
+        {Math.max(savedTotal, project.saved) > 0 && <span className="forge-savings" role="status">Saved {Math.max(savedTotal, project.saved).toLocaleString()}t</span>}
+        <details ref={toolsRef} className="forge-menu">
+          <summary>Tools</summary>
+          <div className="forge-menu-panel" role="group" aria-label="Studio tools">
+            <h3>Project</h3>
+            <button type="button" onClick={runTool(() => setShowContext(open => !open))}>Import from my Kortexa</button>
+            <button type="button" disabled={running || folderBusy} onClick={runTool(() => void mountFolder())}>Open a local folder</button>
+            <button type="button" disabled={running} onClick={runTool(forge.fork)}>Fork this session</button>
+            <h3>Export</h3>
+            <button type="button" onClick={runTool(() => void exportZip())}>Download as .zip</button>
+            <button type="button" onClick={runTool(() => void exportZip(true))}>Export for review</button>
+            <h3>Context</h3>
+            <button type="button" disabled={running || offline} onClick={runTool(() => void forge.command("/compact"))}>Compact context</button>
+            {(["Memory", "Permissions", "Connectors"] as const).map(tab => <button key={tab} type="button" aria-pressed={drawerTab === tab}
+              onClick={runTool(() => setDrawerTab(current => current === tab ? undefined : tab))}>{tab === "Memory" ? "Project memory (KORTEXA.md)" : tab === "Permissions" ? "File permissions" : "Connectors"}</button>)}
+            <p className="forge-menu-note">Next request ≈ {estimate.toLocaleString()} tokens of context · {contextPaths.length} files</p>
+          </div>
+        </details>
       </div>
     </header>
-    <AgentWorkbench key={`${accountId}:${forge.selected}:${project.name}`} accountId={accountId} projectIndex={forge.selected} name={project.name}
-      files={project.files} headers={byokHeaders} action={workbenchAction} disabled={running || offline} onApply={forge.applyAgentFiles} onTrace={forge.recordTrace} />
-    {folderStatus && <p className="forge-mount-status" role="status">{folderStatus}</p>}
-    <EdgeHealth health={health} telemetry={running ? telemetry[stage] : undefined} />
-    <GlassPanel as="div" className="forge-command-actions forge-glass glass-forge-quota" aria-label="FreeLLMRouter telemetry">
-      <strong>{forge.routing?.alias ?? "kortexa-coder"} · {forge.routing?.provider ?? "Failover Ready"}</strong>
-      {forge.routing?.latency_ms !== undefined && <span>{forge.routing.latency_ms} ms</span>}
-      <StatRow metrics={[{ label: "Daily quota", value: `${remaining.toLocaleString()}t` }]} />
-      <QuotaMeter value={remaining} max={tokenLimit} />
-      <details className="forge-cost"><summary>Context &amp; cost</summary><div>
-        <p>Estimated context and input · {estimate.toLocaleString()} tokens</p>
-        <p>Used this session · {forge.usedTokens.toLocaleString()} / {tokenLimit.toLocaleString()} daily</p>
-        <ul>{contextPaths.map(path => <li key={path}><code>{path}</code></li>)}</ul>
-      </div></details>
-      <GhostButton type="button" disabled={running} onClick={() => void forge.command("/compact")}>/compact</GhostButton>
-      {(["Memory", "Permissions", "Connectors"] as const).map(tab => <GhostButton key={tab} type="button" aria-pressed={drawerTab === tab} onClick={() => setDrawerTab(current => current === tab ? undefined : tab)}>{tab}</GhostButton>)}
-    </GlassPanel>
-    {drawerTab === "Memory" && <section className="forge-glass"><label>KORTEXA.md <textarea key={project.name} defaultValue={project.files["KORTEXA.md"] ?? ""} maxLength={40000} onBlur={event => {
-      if (event.currentTarget.value !== project.files["KORTEXA.md"]) forge.saveRules(event.currentTarget.value);
-    }} disabled={running} /></label></section>}
-    {drawerTab === "Permissions" && <section className="forge-glass"><label>Tool rule for {openFile}<select value={project.permissions?.[openFile] ?? "Allow"} onChange={event => forge.setPermission(openFile, event.target.value)} disabled={running}>
-      <option>Allow</option><option>Ask</option><option>Hard Deny</option>
-    </select></label></section>}
-    {drawerTab === "Connectors" && <section className="forge-glass" aria-label="Connector preferences">
-      {!connectorNames.length && <p>No connectors declared in .mcp.json.</p>}
-      {connectorNames.map(name => <label key={name}><input type="checkbox" checked={!disabledConnectors[name]} onChange={event => setDisabledConnectors({ ...disabledConnectors, [name]: !event.target.checked })} /> {name}</label>)}
-      <p>Connector preferences apply to this Studio session. Execution requires a trusted connector host.</p>
+    {health.state !== "online" && <EdgeHealth health={health} telemetry={running ? telemetry[stage] : undefined} />}
+    {folderStatus && <p className="forge-mount-status" role="status">{folderStatus}<button type="button" aria-label="Dismiss" onClick={() => setFolderStatus("")}>×</button></p>}
+    {drawerTab && <section className="forge-glass forge-sheet" aria-label={drawerTab}>
+      <div className="forge-sheet-head"><strong>{drawerTab === "Memory" ? "Project memory" : drawerTab === "Permissions" ? "File permissions" : "Connectors"}</strong>
+        <button type="button" aria-label="Close" onClick={() => setDrawerTab(undefined)}>×</button></div>
+      {drawerTab === "Memory" && <label>KORTEXA.md · rules Forge follows in this project<textarea key={project.name} defaultValue={project.files["KORTEXA.md"] ?? ""} maxLength={40000} onBlur={event => {
+        if (event.currentTarget.value !== project.files["KORTEXA.md"]) forge.saveRules(event.currentTarget.value);
+      }} disabled={running} /></label>}
+      {drawerTab === "Permissions" && <label>What Forge may do to {openFile || "this file"}<select value={project.permissions?.[openFile] ?? "Allow"} onChange={event => forge.setPermission(openFile, event.target.value)} disabled={running || !openFile}>
+        <option>Allow</option><option>Ask</option><option>Hard Deny</option>
+      </select></label>}
+      {drawerTab === "Connectors" && <>
+        {!connectorNames.length && <p>No connectors yet. Add an <code>.mcp.json</code> file to the project, or connect one from Customize → Connectors.</p>}
+        {connectorNames.map(name => <label key={name} className="forge-check"><input type="checkbox" checked={!disabledConnectors[name]} onChange={event => setDisabledConnectors({ ...disabledConnectors, [name]: !event.target.checked })} /> {name}</label>)}
+      </>}
     </section>}
     {forge.routing?.verify_attempts && <details className="forge-glass"><summary>Verify Gate · Attempt {forge.routing.verify_attempts}/3</summary>
       {forge.routing.repair_diagnostics?.map((errors, index) => <pre key={index}>{errors.join("\n")}</pre>)}
@@ -421,15 +430,9 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
     {showContext && <div className="forge-command-actions forge-context-import">
       {context.length ? context.map(item => <button key={item.label} type="button" onClick={() => {
         forge.importContext(item.content); selectFile("Kortexa-context.md"); setShowContext(false);
-      }}>{item.label}</button>) : <p>Save a resume, lab note, or study card in Chat to import it here.</p>}
+      }}>{item.label}</button>) : <p>Save a resume, lab note or study card in Chat to import it here.</p>}
+      <button type="button" aria-label="Close" onClick={() => setShowContext(false)}>×</button>
     </div>}
-    <div className="forge-command-actions forge-build-actions">
-      <button type="button" disabled={running || offline} onClick={() => void forge.command("@ast-slice")}>AST Slice</button>
-      <button type="button" disabled={!queued || running || offline} onClick={() => void forge.build(false)}>Build Next Symbol</button>
-      <button type="button" disabled={!queued || running || !byok || offline} onClick={() => void forge.build(true)}>Autonomous Build</button>
-      {(forge.error || exportError) && <span role="alert">{forge.error || exportError}</span>}
-    </div>
-
     {Boolean(project.checkpoints?.length) && <div className="forge-time-machine">
       <label>Forge Time-Machine <input type="range" aria-label="Forge checkpoint" min={0} max={(project.checkpoints?.length ?? 1) - 1}
         value={project.cursor ?? 0} disabled={running} onChange={event => forge.restore(Number(event.target.value))} /></label>
@@ -490,11 +493,19 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
         </div>
         <ForgeTerminal onRun={prepareVerification} disabled={running} entries={[...forge.activity, ...forge.toolCalls.filter(item => item.title.startsWith("Run "))
           .map(item => [item.title, item.output].filter(Boolean).join("\n"))]} />
-        <footer className="forge-statusbar"><span><i aria-hidden="true" /> {project.name}</span><span>UTF-8</span></footer>
+        <footer className="forge-statusbar"><span><i aria-hidden="true" /> {project.name}</span>
+          <span>{forge.routing?.alias ?? "kortexa-coder"} · {forge.routing?.provider ?? "ready"}{forge.routing?.latency_ms !== undefined ? ` · ${forge.routing.latency_ms} ms` : ""}</span></footer>
       </GlassPanel>
       <GlassPanel as="aside" className="forge-dock forge-glass" data-open={workPanelOpen} aria-label="Agent workspace">
         <GhostButton className="forge-work-toggle" onClick={() => setWorkPanelOpen(false)}>Close agent workspace</GhostButton>
         <Pipeline stage={stage} running={running} />
+        <div className="forge-command-actions forge-build-actions" title={buildHint || undefined}>
+          <button type="button" className="is-primary" disabled={!queued || running || offline} onClick={() => void forge.build(false)}>Build next file</button>
+          <button type="button" disabled={!queued || running || !byok || offline} title={!byok ? "Switch to Own key to build every file in one go" : undefined} onClick={() => void forge.build(true)}>Build all</button>
+          <button type="button" disabled={running || offline} title="Map the symbols in the open file so Forge sends only what it needs" onClick={() => void forge.command("@ast-slice")}>Slice code</button>
+        </div>
+        {buildHint && !running && <p className="forge-hint">{buildHint}.</p>}
+        {(forge.error || exportError) && <p className="forge-error" role="alert">{forge.error || exportError}</p>}
         {tasks}
         {forge.permissions.map(item => <section className="forge-permission" key={item.id} aria-label="Permission required">
           <strong>{item.title}</strong>
@@ -509,6 +520,8 @@ export default function Studio({ design, seed, artifact, onTelemetry, onFilesCha
         }}><label>Local bridge session token<input type="password" autoComplete="off" value={bridgeToken} onChange={event => setBridgeToken(event.target.value)} /></label>
           <GhostButton type="submit">Connect and prepare {bridgeScript === "test" ? "tests" : bridgeScript}</GhostButton></form>}
         <ForgeActivity items={forge.toolCalls} />
+        <AgentWorkbench key={`${accountId}:${forge.selected}:${project.name}`} accountId={accountId} projectIndex={forge.selected} name={project.name}
+          files={project.files} headers={byokHeaders} action={workbenchAction} disabled={running || offline} onApply={forge.applyAgentFiles} onTrace={forge.recordTrace} />
         {composer}
       </GlassPanel>
     </div>

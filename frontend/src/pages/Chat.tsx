@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import "./chat.css";
 
 const layouts = [
+  { value: "auto", label: "Adaptive" },
   { value: "notch", label: "Focus Notch" },
   { value: "split", label: "Split Canvas" },
   { value: "cockpit", label: "Kernel Cockpit" },
@@ -16,8 +17,10 @@ export function ChatLayoutSwitcher({ layout, onChange }: { layout: ChatLayout; o
   return <HeaderSlider options={layouts} label="Chat layout" value={layout} onChange={onChange} />;
 }
 
-export default function Chat({ layout, artifact, onOpenStudio, onSkill, persona, remaining, bank, children, threads, activeThread, onThread, pins, onPin }: {
-  layout: ChatLayout;
+export default function Chat({ layout, adaptiveNote, artifact, onOpenStudio, onSkill, persona, remaining, bank, children, threads, activeThread, onThread, pins, onPin }: {
+  layout: Exclude<ChatLayout, "auto">;
+  /** Set when Adaptive picked this layout, e.g. "Cockpit · code task". */
+  adaptiveNote?: string;
   artifact?: { content: string; render: ReactNode };
   onOpenStudio: (content: string) => void;
   onSkill: (skill: string) => void;
@@ -34,7 +37,8 @@ export default function Chat({ layout, artifact, onOpenStudio, onSkill, persona,
   const [quickSkillsOpen, setQuickSkillsOpen] = useState(true);
   const [contextOpen, setContextOpen] = useState(true);
   const pinned = activeThread !== undefined && pins.includes(activeThread);
-  return <div className={`chat-layout chat-layout-${layout}`} data-artifact={Boolean(artifact)} data-skills-open={quickSkillsOpen} data-context-open={contextOpen}>
+  return <div className={`chat-layout chat-layout-${layout}`} data-artifact={Boolean(artifact)} data-skills-open={quickSkillsOpen} data-context-open={contextOpen} data-adaptive={Boolean(adaptiveNote)}>
+    {adaptiveNote && <span key={adaptiveNote} className="adaptive-layout-note" role="status">{adaptiveNote}</span>}
     {layout === "cockpit" && <GlassPanel as="aside" className="chat-layout-panel chat-skills">
       <button type="button" aria-label={quickSkillsOpen ? "Collapse command rail" : "Expand command rail"} aria-expanded={quickSkillsOpen}
         onClick={() => setQuickSkillsOpen(open => !open)}>{quickSkillsOpen ? "Skill Matrix" : "▤"}</button>

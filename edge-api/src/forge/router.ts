@@ -16,19 +16,64 @@ import { checkEditPermission } from "../agent/permissions";
 import { applySearchReplace } from "./patch";
 
 type Task = { id: string; filePath: string; exports: string[]; imports: string[]; taskSummary: string };
-const budgets = { PLAN_GRAPH: 349, SURGICAL_CODE: 750, AUTO_REPAIR: 350 } as const;
+/** Forge talks to models as a coding tool: plain source or patches, never the chat's pipe-tag answer format. */
+const FORGE_SYSTEM_PROMPT = "You are a precise code editor. Return exactly the format the user asks for (source code, JSON, or SEARCH/REPLACE blocks) with no prose, no greetings and no tags.";
+
+/** Drop chat answer-format lines (e.g. "DEF|RULE|EX|CODE") and leading "CODE|" tags that would otherwise land in source files. */
+export function stripAnswerMarkers(output: string): string {
+  return output
+    .split("\n")
+    .filter(line => !/^\s*(?:AIM|ALGO|CODE|VIVA|SLIDE|DEF|RULE|EX)(?:\|(?:AIM|ALGO|CODE|VIVA|SLIDE|DEF|RULE|EX))*\|?\s*$/.test(line))
+    .map(line => line.replace(/^(?:AIM|ALGO|CODE|VIVA|SLIDE|DEF|RULE|EX)\|\s?/, ""))
+    .join("\n");
+}
+
+const budgets = { PLAN_GRAPH: 700, SURGICAL_CODE: 750, AUTO_REPAIR: 350 } as const;
 const isPath = (path: unknown): path is string => typeof path === "string" && path.length < 160
   && /^[a-z\d_.-]+(?:\/[a-z\d_.-]+)*$/i.test(path) && !path.split("/").some(part => part === ".." || part === ".");
 const stringArray = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 16 && value.every(item => typeof item === "string" && item.length <= 160);
 
-function parsePlan(output: string): Task[] {
-  const tasks = JSON.parse(output.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")) as Task[];
-  if (!Array.isArray(tasks) || !tasks.length || tasks.length > 12 || tasks.some(task => !task || typeof task.id !== "string" || !task.id.trim()
-    || !isPath(task.filePath) || !stringArray(task.exports) || !stringArray(task.imports) || typeof task.taskSummary !== "string" || !task.taskSummary.trim())) {
+/** Pull the JSON task array out of a model reply, even when it is fenced or wrapped in prose. */
+export function extractPlanJson(output: string): unknown {
+  const text = output.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  try { return JSON.parse(text); } catch { /* fall through to the bracket scan */ }
+  const start = text.indexOf("[");
+  const end = text.lastIndexOf("]");
+  if (start < 0 || end <= start) throw new Error("Provider returned no task list.");
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+export function parsePlan(output: string): Task[] {
+  const raw = extractPlanJson(output);
+  if (!Array.isArray(raw)) throw new Error("Provider returned an invalid task graph.");
+  // Fill small omissions (ids, empty export/import lists) instead of failing the whole plan.
+  const tasks = raw.slice(0, 12).map((task: Partial<Task> | null, index) => task && typeof task === "object" ? {
+    ...task,
+    id: typeof task.id === "string" && task.id.trim() ? task.id : `task-${index + 1}`,
+    exports: Array.isArray(task.exports) ? task.exports.filter(item => typeof item === "string") : [],
+    imports: Array.isArray(task.imports) ? task.imports.filter(item => typeof item === "string") : [],
+    taskSummary: typeof task.taskSummary === "string" && task.taskSummary.trim() ? task.taskSummary : `Update ${task.filePath}`,
+  } as Task : null).filter((task): task is Task => task !== null && isPath(task.filePath));
+  if (!tasks.length || tasks.some(task => !stringArray(task.exports) || !stringArray(task.imports))) {
     throw new Error("Provider returned an invalid task graph.");
   }
-  if (new Set(tasks.map(task => task.id)).size !== tasks.length || new Set(tasks.map(task => task.filePath)).size !== tasks.length) throw new Error("Duplicate task or path.");
-  const pending = new Map(tasks.map(task => [task.filePath, task]));
+  // Two steps on one file are one task: merge them, and give every task a unique id.
+  const byPath = new Map<string, Task>();
+  for (const task of tasks) {
+    const seen = byPath.get(task.filePath);
+    if (!seen) { byPath.set(task.filePath, { ...task }); continue; }
+    seen.exports = [...new Set([...seen.exports, ...task.exports])];
+    seen.imports = [...new Set([...seen.imports, ...task.imports])];
+    if (!seen.taskSummary.includes(task.taskSummary)) seen.taskSummary = `${seen.taskSummary}; ${task.taskSummary}`.slice(0, 300);
+  }
+  const ids = new Set<string>();
+  const merged = [...byPath.values()].map((task, index) => {
+    const id = ids.has(task.id) ? `task-${index + 1}` : task.id;
+    ids.add(id);
+    // A file never waits on itself.
+    return { ...task, id, imports: task.imports.filter(path => path !== task.filePath) };
+  });
+  const pending = new Map(merged.map(task => [task.filePath, task]));
   const sorted: Task[] = [];
   while (pending.size) {
     const next = [...pending.values()].find(task => task.imports.every(path => !pending.has(path)));
@@ -170,13 +215,13 @@ forgeRouter.post("/forge", async c => {
         const quota = await gates!.rateLimit.getStatus(userId);
         if (!quota.available || quota.tpd_remaining <= 0) throw new Error("No quota remaining.");
       }
-      const result = await gates!.llmRouter.route(userId, input, { byokProvider: byok ?? undefined, forcedAlias: alias, maxTokens, cooldownReserved: true });
+      const result = await gates!.llmRouter.route(userId, input, { byokProvider: byok ?? undefined, forcedAlias: alias, maxTokens, cooldownReserved: true, systemPrompt: FORGE_SYSTEM_PROMPT });
       metadata = { provider: result.provider, model: result.model, alias: result.alias };
       tokens += result.tokensUsed ?? 0;
       completionTokens = result.usage?.completion_tokens;
       routes += result.attempts ?? 1;
       if (byok && result.tokensUsed !== undefined) await recordBYOKUsage(db, userId, byok.id, result.tokensUsed).catch(() => undefined);
-      return result.output;
+      return stripAnswerMarkers(result.output);
     }
     const usage = () => ({ intent, ...metadata, tokens_used: tokens, completion_tokens: completionTokens, tokens_saved: 0, latency_ms: Math.round(performance.now() - started) });
     if (intent === "PLAN_GRAPH") {
@@ -195,15 +240,27 @@ forgeRouter.post("/forge", async c => {
     const filePath = path as string;
     if (projectKey && intent !== "AUTO_REPAIR") await db.query("INSERT INTO checkpoints (id, user_id, project_key, files_json) VALUES (?, ?, ?, ?)", [crypto.randomUUID(), userId, projectKey, JSON.stringify(files)]).catch(() => undefined);
     const verify = await executeVerifyAndRepairLoop(filePath, async diagnostics => {
+      // A small file whose patch failed (would not apply, or broke the syntax): ask for the whole corrected file,
+      // with the errors, instead of re-patching the original blind. This always lands cleanly.
+      if (source !== undefined && diagnostics.length > 0 && intent !== "AUTO_REPAIR" && source.length <= 8000) {
+        const problems = diagnostics.filter(line => !/SEARCH\/REPLACE/.test(line)).slice(0, 4);
+        const full = await send(`Task: ${prompt}\nTarget: ${path}\n${memoryContext}\n${problems.length ? `Your last attempt failed these checks, so avoid them: ${problems.join("; ")}\n` : ""}Return only the complete updated file as valid TypeScript/TSX, with no commentary and no code fence.\nCurrent file:\n${source}`,
+          "kortexa-coder", Math.min(2400, Math.ceil(source.length / 3) + 500));
+        const content = full.trim().replace(/^```[^\n]*\n|\n?```$/g, "");
+        if (/<<<<<<< SEARCH/.test(content)) return applySearchReplace(source, content);
+        if (!content.trim()) throw new Error("Provider returned an empty valid file.");
+        return { content, patch: `Rewrote ${path}` };
+      }
       const instruction = diagnostics.length ? `${request}\nVerification errors:\n${diagnostics.join("\n")}` : request;
-      const output = await send(instruction, "kortexa-coder", intent === "SURGICAL_CODE" && existing !== undefined ? 249 : budgets[intent]);
+      const output = await send(instruction, "kortexa-coder", budgets[intent]);
       return source === undefined ? { content: output.trim().replace(/^```[^\n]*\n|\n```$/g, "") } : applySearchReplace(source, output);
     }, candidate => runChecks(c.env, candidate, { testFile: typeof body.testFile === "string" ? body.testFile : undefined }));
     await db.query("INSERT INTO router_telemetry (task_type, provider, model, attempts, verify_passed, total_tokens, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?)", [intent, metadata.provider ?? "unavailable", metadata.model ?? "unknown", routes, Number(Boolean(verify.change) && verify.attempts === 1), tokens, usage().latency_ms]).catch(() => undefined);
     if (!verify.change) return c.json({ error: "Verification failed. No changes were applied.", ...verify }, 422);
     await saveCache({ ...verify.change, filePath });
     return c.json({ ...usage(), ...verify.change, filePath, repair_diagnostics: verify.diagnostics, verification: verify.verification, verify_attempts: verify.attempts });
-  } catch {
+  } catch (error) {
+    console.error(`Forge ${intent} failed:`, error instanceof Error ? error.message : String(error));
     return c.json({ error: "Forge could not produce a valid result. Try a smaller task or try again after the cooldown." }, 502);
   }
 });

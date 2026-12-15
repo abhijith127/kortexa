@@ -15,6 +15,7 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
   const lensRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
   const skillRef = useRef<HTMLSpanElement>(null);
+  const costRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const scope = document.body;
@@ -22,7 +23,9 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
     const lens = lensRef.current;
     const ring = ringRef.current;
     const skill = skillRef.current;
-    if (!cursor || !lens || !ring || !skill) return;
+    const cost = costRef.current;
+    if (!cursor || !lens || !ring || !skill || !cost) return;
+    let costLabel = "";
 
     const capability = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let frame = 0;
@@ -71,6 +74,14 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
         }
       }
       cursor!.dataset.mode = mode;
+      // Smart cost preview: anything marked data-cost shows what it will spend before the click.
+      const nextCost = element?.closest<HTMLElement>("[data-cost]")?.dataset.cost ?? "";
+      if (nextCost !== costLabel) {
+        costLabel = nextCost;
+        cost!.textContent = nextCost;
+        cursor!.toggleAttribute("data-cost", Boolean(nextCost));
+        cursor!.toggleAttribute("data-free", /^0\s*t/i.test(nextCost));
+      }
     }
 
     function draw() {
@@ -130,6 +141,20 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
       pulse = skill!.animate([{ transform: "translate3d(-50%,-50%,0) scale(1)", opacity: studio ? .85 : .6 }, { transform: "translate3d(-50%,-50%,0) scale(1.08)", opacity: 0 }], { duration: 270, easing: "ease-out" });
     }
 
+    // Modal <dialog>s render in the browser's top layer, above any z-index. Keep the cursor
+    // there too (as a manual popover) and re-promote it whenever a dialog opens, so it never
+    // disappears behind the upgrade dialog, the hub or the intro.
+    const topLayer = typeof cursor.showPopover === "function";
+    if (topLayer) cursor.popover = "manual";
+    function promote() {
+      if (!topLayer || !cursor!.isConnected) return;
+      try { if (cursor!.matches(":popover-open")) cursor!.hidePopover(); cursor!.showPopover(); } catch { /* not yet connected */ }
+    }
+    promote();
+    const dialogObserver = new MutationObserver(records => {
+      if (records.some(record => record.target instanceof HTMLDialogElement)) requestAnimationFrame(promote);
+    });
+    dialogObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
     const motionObserver = new MutationObserver(() => { if (!enabled()) hide(); });
     motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     scope.addEventListener("pointermove", move, { passive: true });
@@ -149,6 +174,8 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
 
     return () => {
       hide();
+      dialogObserver.disconnect();
+      if (topLayer && cursor.matches(":popover-open")) cursor.hidePopover();
       motionObserver.disconnect();
       scope.removeEventListener("pointermove", move);
       scope.removeEventListener("pointerdown", pointerDown, true);
@@ -166,6 +193,7 @@ export function KortexaPulseCursor({ telemetry, studio = false }: { telemetry?: 
     <span ref={lensRef} className="forge-pulse-shape" />
     <span ref={ringRef} className="pulse-click" />
     <span ref={skillRef} className="pulse-skill" />
+    <span ref={costRef} className="pulse-cost" />
     {telemetry && <span className="pulse-orbit" />}
   </div>, document.body);
 }

@@ -6,11 +6,11 @@ import "./skando-cinematic.css";
 
 const Camera = lazy(() => import("./SkandoCinematicScene"));
 const features = [
-  { title: "Student Dashboard", detail: "Get started", lines: ["Attendance Guard", "Concept Cards", "Weekly recap"] },
-  { title: "Forge / Studio", detail: "Project workspace", lines: ["File Tree", "Source · Patch Diff · Live Sandbox", "Terminal output"] },
-  { title: "Personal chat", detail: "Pick up where you left off", lines: ["Daily brief", "Quick Draft", "Split-Bill Settler"] },
-  { title: "Agent Pipeline", detail: "Review each step", lines: ["Plan file tasks", "Apply changes", "Verify source"] },
-  { title: "The composer", detail: "Ask Kortexa…", lines: ["Attach file", "@ Project files", "Send"] },
+  { kicker: "Ask", title: "Ask anything", detail: "Clear answers, picked to fit the task", lines: ["Explain a concept", "Solve maths · 0 tokens", "Research with sources"] },
+  { kicker: "Today", title: "Your day, at a glance", detail: "What matters before you even ask", lines: ["Next exam", "Attendance above 75%", "Flashcards due"] },
+  { kicker: "Create", title: "Make it real", detail: "From a sentence to a finished file", lines: ["Decks and docs", "Images", "Explainer videos with voiceover"] },
+  { kicker: "Studio · laptop", title: "Build with Forge", detail: "Plan, build, review, preview", lines: ["Plans the files", "Shows every change", "Live preview"] },
+  { kicker: "Everywhere", title: "Yours on every device", detail: "Free to start · Pro and Max when you need more", lines: ["Chats synced", "Settings follow you", "Your plan, your tokens"] },
 ];
 
 export default function SkandoCinematic({ still, leaving, onEnd }: { still: boolean; leaving: boolean; onEnd: () => void }) {
@@ -105,7 +105,8 @@ export default function SkandoCinematic({ still, leaving, onEnd }: { still: bool
     {!still && <>
       <div className="skando-montage" aria-label="Kortexa workspace preview">
         <div className="skando-montage-track">
-          {features.map(({ title, detail, lines }, index) => <article key={title} className="skando-feature" data-active={feature === index} aria-hidden={feature !== index}>
+          {features.map(({ kicker, title, detail, lines }, index) => <article key={title} className="skando-feature" data-active={feature === index} aria-hidden={feature !== index}>
+            <span className="skando-feature-kicker">{kicker}</span>
             <h2>{title}</h2><p>{detail}</p>
             <ul>{lines.map((line, lineIndex) => <li key={line} style={{ animationDelay: `calc(${lineIndex} * var(--stagger-step))` }}>{line}</li>)}</ul>
           </article>)}

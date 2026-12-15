@@ -1,5 +1,6 @@
 import { GlassCard, GradientHeading, PrimaryButton, StatusChip, ThemePicker } from "./ui/Glass";
 import type { ReactNode } from "react";
+import { CursorLight } from "./agent/CursorLight";
 import { oauthPortalKey } from "./ui/KortexaOsBootTransition";
 import { useState } from "react";
 import type { Provider } from "@supabase/supabase-js";
@@ -64,8 +65,8 @@ export function AuthScreen({ initialError = "", showcase }: AuthScreenProps) {
           <span>kortexa</span>
         </a>
         <div className="auth-story-copy">
-          <GradientHeading>Make room for what's next.</GradientHeading>
-          <p>One calm place to learn, plan, create, and get unstuck — built around the way you think.</p>
+          <CursorLight><GradientHeading>Your study agent. Ask, plan, remember.</GradientHeading></CursorLight>
+          <p>Attendance, CGPA and flashcards cost nothing. Ask anything else and Kortexa picks the cheapest model that can answer.</p>
         </div>
         {showcase}
       </section>

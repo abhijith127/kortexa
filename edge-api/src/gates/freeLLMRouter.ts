@@ -11,6 +11,7 @@ import { compactConversationHistory } from "../context/conversation";
 import type { Context } from "hono";
 import type { RateLimitGate } from "./rateLimit";
 import { getConfigValue, getToken, getTokenPool, normalizeProviderUrl, PROVIDER_DEFAULT_MODELS, PROVIDER_ENDPOINTS, PROVIDER_TOKEN_NAMES } from "../config/tokens";
+import { canStream, readChatStream, readGeminiStream } from "./providerStream";
 
 export const KORTEXA_SYSTEM_PROMPT = "Reply in compact pipe tags: DEF|RULE|EX|CODE|VIVA|AIM|ALGO|SLIDE. No greetings, filler, or markdown fluff.";
 
@@ -559,8 +560,13 @@ export class FreeLLMRouter {
       temperature?: number;
       history?: HistoryMessage[];
       suppressThinking?: boolean;
+      /** Replaces the chat answer-format prompt, e.g. for code that must come back as plain source. */
+      systemPrompt?: string;
+      /** Receives text as it arrives, from providers that can stream it. */
+      onText?: (text: string) => void;
     } = {}
   ): Promise<LLMResponse> {
+    const systemPrompt = options.systemPrompt ?? KORTEXA_SYSTEM_PROMPT;
     try {
       const headers: Record<string, string> = {
         "Authorization": `Bearer ${provider.apiKey}`,
@@ -574,6 +580,8 @@ export class FreeLLMRouter {
         /(?:qwen3|deepseek-r1|gpt-oss|\bo[134]\b)/i.test(model);
 
       let response: Response | undefined;
+      const onText = options.onText && canStream(provider.id) ? options.onText : undefined;
+      const streamFields = onText ? { stream: true, stream_options: { include_usage: true } } : {};
 
       switch (provider.type) {
         case "groq":
@@ -585,18 +593,23 @@ export class FreeLLMRouter {
             body: JSON.stringify({
               model,
               messages: [
-                { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+                { role: "system", content: systemPrompt },
                 ...historyMessages,
                 { role: "user", content: prompt },
               ],
               max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
               temperature: options.temperature ?? 0.2,
+              ...streamFields,
               ...(model === PROVIDER_DEFAULT_MODELS.nvidia
                 ? { chat_template_kwargs: { enable_thinking: false } }
                 : suppressThinking && supportsOpenAiReasoningEffort ? { reasoning_effort: "low" } : {}),
             }),
           });
 
+          if (response.ok && onText) {
+            const streamed = await readChatStream(response, onText);
+            return { success: true, ...streamed, headers: Object.fromEntries(response.headers.entries()) };
+          }
           if (response.ok) {
             const data: any = await response.json();
             return {
@@ -624,12 +637,12 @@ export class FreeLLMRouter {
             { role: "user", parts: [{ text: prompt }] },
           ];
           response = await fetch(
-            `${provider.baseUrl}/models/${model}:generateContent`,
+            `${provider.baseUrl}/models/${model}:${onText ? "streamGenerateContent?alt=sse" : "generateContent"}`,
             {
               method: "POST",
               headers,
               body: JSON.stringify({
-                systemInstruction: { parts: [{ text: KORTEXA_SYSTEM_PROMPT }] },
+                systemInstruction: { parts: [{ text: systemPrompt }] },
                 contents: geminiContents,
                 generationConfig: {
                   maxOutputTokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
@@ -640,6 +653,10 @@ export class FreeLLMRouter {
             }
           );
 
+          if (response.ok && onText) {
+            const streamed = await readGeminiStream(response, onText);
+            return { success: true, ...streamed, headers: Object.fromEntries(response.headers.entries()) };
+          }
           if (response.ok) {
             const data: any = await response.json();
             const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -666,16 +683,21 @@ export class FreeLLMRouter {
             body: JSON.stringify({
               model,
               messages: [
-                { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+                { role: "system", content: systemPrompt },
                 ...historyMessages,
                 { role: "user", content: prompt },
               ],
               max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
               temperature: options.temperature ?? 0.2,
+              ...streamFields,
               ...(suppressThinking && supportsOpenAiReasoningEffort ? { reasoning_effort: "low" } : {}),
             }),
           });
 
+          if (response.ok && onText) {
+            const streamed = await readChatStream(response, onText);
+            return { success: true, ...streamed, headers: Object.fromEntries(response.headers.entries()) };
+          }
           if (response.ok) {
             const data: any = await response.json();
             return {
@@ -694,7 +716,7 @@ export class FreeLLMRouter {
           response = await fetch(`${provider.baseUrl}/messages`, {
             method: "POST",
             headers,
-            body: JSON.stringify({ model, system: KORTEXA_SYSTEM_PROMPT, max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
+            body: JSON.stringify({ model, system: systemPrompt, max_tokens: options.maxTokens ?? QUICK_MAX_OUTPUT_TOKENS,
               messages: [...historyMessages, { role: "user", content: prompt }] }),
           });
           if (response.ok) {
@@ -711,7 +733,7 @@ export class FreeLLMRouter {
           }
           const workerResult = await workerAi.run(model, {
             messages: [
-              { role: "system", content: KORTEXA_SYSTEM_PROMPT },
+              { role: "system", content: systemPrompt },
               ...historyMessages,
               { role: "user", content: prompt },
             ],
@@ -777,6 +799,9 @@ export class FreeLLMRouter {
       history?: HistoryMessage[];
       summary?: string;
       defaultAlias?: "kortexa-fast" | "kortexa-coder" | "kortexa-vision" | "kortexa-audio" | "kortexa-image";
+      systemPrompt?: string;
+      /** Streams the answer. `null` means a provider failed part-way: discard the text so far. */
+      onDelta?: (text: string | null) => void;
     } = {}
   ): Promise<{
     output: string;
@@ -891,11 +916,14 @@ export class FreeLLMRouter {
         }
 
         attempts++;
+        if (attempts > 1) options.onDelta?.(null);
         const response = await this.queryProvider(provider, model, prompt, {
+          onText: options.onDelta,
           maxTokens,
           temperature: options.temperature,
           history: compacted ? [{ role: "user", content: compacted }, ...recentMessages] : recentMessages,
           suppressThinking,
+          systemPrompt: options.systemPrompt,
         });
 
         if (response.success) {
@@ -929,7 +957,9 @@ export class FreeLLMRouter {
             output: response.output,
             attempts,
             usage: response.usage,
-            headers: response.headers,
+            // Only rate-limit hints leave the server: provider cookies, request ids and
+            // infrastructure headers stay here.
+            headers: publicRateHeaders(response.headers),
             provider: provider.id,
             model,
             alias: task.type === "explain" ? "kortexa-fast" : `kortexa-${task.type}` as keyof typeof VIRTUAL_TASK_ALIASES,
@@ -992,4 +1022,10 @@ export class FreeLLMRouter {
       };
     });
   }
+}
+
+export function publicRateHeaders(headers?: Record<string, string>): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  const kept = Object.entries(headers).filter(([name]) => /^x-ratelimit-(?:limit|remaining|reset)-(?:requests|tokens)$/i.test(name));
+  return kept.length ? Object.fromEntries(kept) : undefined;
 }

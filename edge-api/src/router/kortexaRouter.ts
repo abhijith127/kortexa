@@ -1,3 +1,8 @@
+import { streamSSE } from "hono/streaming";
+import { classifyTask, cortexPlan, answerStyle, reviewPrompt, tidyBlockMarkers } from "../cortex/taskRouter";
+import { planFor } from "../billing/router";
+import { solveMath, formatMathAnswer } from "../gates/mathEngine";
+import { checkFeature } from "../billing/router";
 import { deterministicPrePass } from "../engine/deterministic";
 import { compactConversationHistory } from "../context/conversation";
 /**
@@ -188,7 +193,7 @@ export async function solveSymbolicMath(c: Context, request: NonNullable<ReturnT
     const expression = /[\\{}]/.test(request.expression) ? `$$${request.expression}$$` : request.expression;
     return { output: `AIM|${expression}\nALGO|${result.latex ? `$$${result.latex}$$` : result.result}` } as const;
   } catch {
-    return { error: "The zero-token math solver is unavailable. Start it with pnpm dev:ocr.", status: 503 } as const;
+    return { error: "This needs the advanced symbolic solver (calculus, higher-degree equations), which is offline right now. Basic maths, percentages, equations and systems still work at 0 tokens.", status: 503 } as const;
   }
 }
 
@@ -203,6 +208,8 @@ async function detectCompoundProcessRequest(
   const segments = await Promise.all(clauses.map(async clause => {
     const output = resolveDeterministicClause(clause, mode, gates.deterministic);
     if (output !== null) return { clause, deterministicOutput: output };
+    const local = solveMath(clause);
+    if (local) return { clause, deterministicOutput: formatMathAnswer(clause, local) };
     const math = parseMathRequest(clause);
     if (!math) return { clause, deterministicOutput: null };
     const solved = await solveSymbolicMath(c, math);
@@ -211,7 +218,37 @@ async function detectCompoundProcessRequest(
   return { segments };
 }
 
+/**
+ * Clients that accept an event stream get the answer text as it is written,
+ * followed by one `done` event with the same status and body as a JSON request.
+ * Replies that never reach a model (skills, cache, errors) are just the `done` event.
+ */
 processRouter.post("/", async (c: Context) => {
+  if (!c.req.header("Accept")?.includes("text/event-stream")) return handleProcess(c);
+  // Read the body before responding: the request stream may close once headers are sent.
+  await c.req.json().catch(() => undefined);
+  return streamSSE(c, async stream => {
+    let writes = Promise.resolve();
+    const send = (event: string, data: unknown) => {
+      writes = writes.then(() => stream.writeSSE({ event, data: JSON.stringify(data) })).catch(() => undefined);
+    };
+    const work = (async () => {
+      try {
+        const response = await handleProcess(c, text => send(text === null ? "reset" : "delta", text));
+        send("done", { status: response.status, body: await response.json() });
+      } catch (error) {
+        console.error("[POST /process] streamed request failed:", error);
+        send("done", { status: 500, body: { error: "Request could not be completed" } });
+      }
+      await writes;
+    })();
+    // Usage must still be recorded if the user presses Stop.
+    try { c.executionCtx.waitUntil(work); } catch { /* The Node dev server has no execution context. */ }
+    await work;
+  });
+});
+
+async function handleProcess(c: Context, onDelta?: (text: string | null) => void): Promise<Response> {
   let body: {
     prompt?: unknown;
     mode?: unknown;
@@ -231,6 +268,10 @@ processRouter.post("/", async (c: Context) => {
   }
   if (typeof body.prompt !== "string" || !body.prompt.trim()) {
     return c.json({ error: "prompt required", diagnostics: { code: "INVALID_PROMPT", retryable: false } }, 400);
+  }
+  if (body.responseDepth === "deep") {
+    const blocked = await checkFeature(c, "deep_trace");
+    if (blocked) return blocked;
   }
   if (body.prompt.length > 20_000) {
     return c.json({ error: "prompt is too long", diagnostics: { code: "PROMPT_TOO_LARGE", maxCharacters: 20_000, retryable: false } }, 413);
@@ -322,6 +363,12 @@ processRouter.post("/", async (c: Context) => {
     if ((mode === "student" || explicitSkill === "attendance") && /\b(?:attendance|attended|bunk)\b/i.test(promptText) && /\b\d+\s*(?:\/|(?:out\s+of)|of)\s*\d+\b/i.test(promptText)) {
       const output = resolveDeterministicClause(promptText, explicitSkill === "attendance" || explicitSkill === "cgpa" ? "student" : mode, gates.deterministic);
       if (output) return c.json({ result: output, blocks: parseResponseBlocks(output), tokensUsed: 0, provider: "deterministic", model: "attendance" });
+    }
+    const engineSolution = solveMath(promptText);
+    if (engineSolution) {
+      const result = formatMathAnswer(promptText, engineSolution);
+      return c.json({ result, blocks: parseResponseBlocks(result), tokensUsed: 0, provider: "deterministic", model: "math-engine",
+        route: { layer: 2, gate: "math-engine", kind: engineSolution.kind } });
     }
     const arithmeticResult = solveArithmeticPrompt(promptText);
     if (arithmeticResult !== null) {
@@ -664,18 +711,28 @@ processRouter.post("/", async (c: Context) => {
 
   const responseStyle = body.responseDepth === "brief" ? "Keep the response concise while retaining required output formatting."
     : body.responseDepth === "deep" ? "Include assumptions, caveats, and a concise explanation of the result within the output budget." : undefined;
+  // Kortexa Cortex: task-aware lane, output budget and quality steps for this user's plan.
+  // BYOK spends the user's own key, so it gets the largest budget.
+  const userPlan = isBYOK ? "max" as const : await planFor(c);
+  const cortexTask = classifyTask(promptText);
+  const cortex = cortexPlan(cortexTask, userPlan, body.responseDepth === "brief" ? "brief" : body.responseDepth === "deep" ? "deep" : "balanced");
+  const simpleRequest = !compoundRequest && !documentText;
+  const styled = `${prompt}\n\n${answerStyle(cortexTask)}${responseStyle ? `\nResponse style: ${responseStyle}` : ""}`;
+  const forcedLane = !body.defaultAlias && simpleRequest && !/\b(?:then|afterwards|followed by)\b/i.test(promptText)
+    ? (decision.route?.alias === "kortexa-vision" ? "kortexa-vision" as const : cortex.lane) : undefined;
   let result;
   try {
-    result = await gates.llmRouter.route(userId, responseStyle ? `${prompt}\n\nResponse style: ${responseStyle}` : prompt, {
+    result = await gates.llmRouter.route(userId, styled, {
       isBYOK,
       byokProvider: byokProvider ?? undefined,
-      forcedAlias: !body.defaultAlias && !compoundRequest && !documentText && !/\b(?:then|afterwards|followed by)\b/i.test(promptText) ? decision.route?.alias : undefined,
-      maxTokens: body.responseDepth === "brief" && !compoundRequest && !documentText ? Math.min(120, decision.route?.maxTokens ?? 120)
-        : !body.defaultAlias && !compoundRequest && !documentText ? decision.route?.maxTokens : undefined,
+      forcedAlias: forcedLane,
+      maxTokens: body.responseDepth === "brief" && simpleRequest ? Math.min(160, cortex.maxTokens)
+        : simpleRequest ? cortex.maxTokens : Math.min(cortex.maxTokens * 2, 8000),
       mode,
       workspaceTab,
       history,
       summary: compactedHistory ?? summary,
+      onDelta: simpleRequest && cortex.quality !== "refine" ? onDelta : undefined,
       defaultAlias: ["kortexa-fast", "kortexa-coder", "kortexa-vision", "kortexa-audio", "kortexa-image"].includes(String(body.defaultAlias))
         ? body.defaultAlias as "kortexa-fast" | "kortexa-coder" | "kortexa-vision" | "kortexa-audio" | "kortexa-image"
         : undefined,
@@ -705,6 +762,21 @@ processRouter.post("/", async (c: Context) => {
       },
     }, status);
   }
+  // Cortex "refine": a reviewer pass fixes mistakes in the draft (paid plans, hard tasks only).
+  let reviewed = false;
+  if (cortex.quality === "refine" && simpleRequest && result.output.trim().length > 40) {
+    try {
+      const review = await gates.llmRouter.route(userId, reviewPrompt(promptText, result.output), {
+        isBYOK, byokProvider: byokProvider ?? undefined, forcedAlias: forcedLane ?? cortex.lane, maxTokens: cortex.maxTokens, mode,
+      });
+      if (review.output.trim().length > 20) {
+        if (byokProvider && review.tokensUsed !== undefined) await recordBYOKUsage(c.env.DB as Database, userId, byokProvider.id, review.tokensUsed).catch(() => undefined);
+        result = { ...result, output: review.output, tokensUsed: (result.tokensUsed ?? 0) + (review.tokensUsed ?? 0) };
+        reviewed = true;
+      }
+    } catch { /* keep the draft: it is already a complete answer */ }
+  }
+  result = { ...result, output: tidyBlockMarkers(result.output) };
   const tokensUsed = result.tokensUsed;
   let output = result.output;
   const parts = new Map<number, string>();
@@ -775,8 +847,9 @@ processRouter.post("/", async (c: Context) => {
     model: result.model,
     alias: result.alias,
     headers: result.headers,
+    cortex: { task: cortex.task, lane: cortex.lane, cap: cortex.maxTokens, reviewed, plan: userPlan, label: cortex.label },
   });
-});
+}
 
 const ocrRouter = new Hono();
 

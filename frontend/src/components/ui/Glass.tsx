@@ -95,24 +95,43 @@ export function GradientHeading({ children, className = "" }: { children: string
 }
 
 type Theme = "dark" | "light" | "contrast";
+type ThemeChoice = Theme | "system";
 const themeKey = "kortexa-theme";
-export function readGlassTheme(): Theme {
+export function readThemeChoice(): ThemeChoice {
   try {
     const saved = localStorage.getItem(themeKey);
-    if (saved === "light" || saved === "contrast") return saved;
+    if (saved === "light" || saved === "contrast" || saved === "dark") return saved;
   } catch { /* Theme still works for this page. */ }
-  return "dark";
+  return "system";
+}
+/** The theme to render now. "system" (the default) follows the phone or laptop setting. */
+export function readGlassTheme(): Theme {
+  const choice = readThemeChoice();
+  if (choice !== "system") return choice;
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+export function applyTheme() {
+  document.documentElement.dataset.theme = readGlassTheme();
+}
+/** Keep "system" in step when the device switches between light and dark. */
+export function watchSystemTheme() {
+  const query = matchMedia("(prefers-color-scheme: light)");
+  const update = () => { if (readThemeChoice() === "system") applyTheme(); };
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
 }
 
 export function ThemePicker() {
-  const [theme, setTheme] = useState(readGlassTheme);
+  const [theme, setTheme] = useState(readThemeChoice);
   return <label className="glass-theme-picker">Theme
     <select value={theme} onChange={event => {
-      const next = event.currentTarget.value as Theme;
-      document.documentElement.dataset.theme = next;
+      const next = event.currentTarget.value as ThemeChoice;
       setTheme(next);
       try { localStorage.setItem(themeKey, next); } catch { /* Theme remains active. */ }
+      applyTheme();
+      window.dispatchEvent(new Event("kortexa-settings-changed"));
     }}>
+      <option value="system">Match device</option>
       <option value="dark">Dark</option>
       <option value="light">Light</option>
       <option value="contrast">High contrast</option>
