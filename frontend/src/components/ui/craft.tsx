@@ -88,6 +88,7 @@ export function CopyButton({ text, className = "", label = "Copy" }: { text: str
 
 const icons: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
+  edit: "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4",
   thumbUp: "M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.4l-1.4 7a2 2 0 0 1-2 1.6H7",
   thumbDown: "M7 13V4H4v9zM7 13l4 8a2 2 0 0 0 3-2l-1-4h5a2 2 0 0 0 2-2.4l-1.4-7a2 2 0 0 0-2-1.6H7",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",

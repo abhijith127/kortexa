@@ -2,7 +2,7 @@
  * What the user sees around an agent run: working state, finished check,
  * token count-up and on-device answer feedback.
  */
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OutputRenderer } from "../OutputRenderer";
 import { useTypewriter } from "./typewriter";
@@ -163,4 +163,23 @@ export function answerKey(conversationId: string, index: number, output: string)
   let hash = 0;
   for (let i = 0; i < output.length; i++) hash = (Math.imul(hash, 31) + output.charCodeAt(i)) | 0;
   return `${conversationId}:${index}:${hash >>> 0}`;
+}
+
+/** Links the answer cites, as a row of site names under it. */
+export function SourcesRow({ text }: { text: string }) {
+  const sources = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const match of text.matchAll(/https?:\/\/[^\s)\]>"']+/g)) {
+      try {
+        const url = new URL(match[0].replace(/[.,;:]+$/, ""));
+        if (!seen.has(url.hostname)) seen.set(url.hostname, url.href);
+      } catch { /* not a link */ }
+    }
+    return [...seen].slice(0, 6);
+  }, [text]);
+  if (sources.length === 0) return null;
+  return <nav className="agent-sources" aria-label="Sources">
+    <span>Sources</span>
+    {sources.map(([host, href]) => <a key={host} href={href} target="_blank" rel="noreferrer noopener">{host.replace(/^www\./, "")}</a>)}
+  </nav>;
 }

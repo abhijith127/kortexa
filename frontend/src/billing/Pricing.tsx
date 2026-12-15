@@ -51,11 +51,13 @@ export function PricingSection() {
       <h2 id="pricing-title">Start free. Upgrade when you're ready.</h2>
       <p>Most of what you'll ask costs 0 tokens: maths, attendance, CGPA and conversions run instantly on the edge. Upgrade for Deep Trace, connectors, the coding agent and 10× the AI budget.</p>
     </div>
+    <details className="pricing-fold"><summary>Compare plans: Free, Pro ₹199, Max ₹499</summary>
     <PricingGrid onChoose={plan => {
       if (plan !== "free") { try { localStorage.setItem(intentKey, plan); } catch { /* optional */ } }
       document.querySelector(".auth-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
       (document.querySelector(".auth-card button") as HTMLButtonElement | null)?.focus({ preventScroll: true });
     }} />
+    </details>
   </section>;
 }
 

@@ -226,4 +226,5 @@ Sources: design terms, animation, background and AI-trend lists.
 - **Thread:** meta chip shows just the cost (full detail in its tooltip); at most three follow-ups.
 - **Answers:** Shorter / Simpler / More detail rewrites on the latest answer.
 - **Keys:** show/hide and an "Ends in …1234" preview. Global focus ring; 44px targets on touch; composer clears the home indicator.
-- Not done: login pricing collapse, branching edits, inline sources, live steps, Studio diff view, Skills hub "last used", a "test my key" call (needs a backend route), light-theme audit.
+- **Also built (fifth pass):** login pricing folds into one "Compare plans" line; links in an answer show as a Sources row; an Edit button on your own messages puts the text back in the composer (it resends as a new message, not a branch); failures say in plain words what happened.
+- Not done: branching edits, live steps while working (the server only reports steps at the end), Studio diff view, Skills hub "last used", a "test my key" call (needs a backend route), light-theme audit, top-bar chip trim.

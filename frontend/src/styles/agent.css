@@ -146,3 +146,16 @@ html body :is(button, a, input, textarea, select, [role="button"], [tabindex]):f
 }
 /* The composer clears the phone's home indicator. */
 @media (max-width: 760px) { html body .composer-dock, html body .prompt-bar, html body .prompt-shell { padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+
+/* ---------- Fourth pass ---------- */
+.pricing-fold > summary { list-style: none; width: fit-content; margin: 0 auto 16px; padding: 8px 18px; border: 1px solid var(--glass-border, rgb(255 255 255 / .12)); border-radius: 999px; color: var(--text-secondary, rgb(245 246 250 / .75)); cursor: pointer; }
+.pricing-fold > summary::-webkit-details-marker { display: none; }
+.pricing-fold[open] > summary { color: var(--text-primary, #fff); }
+.agent-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: .78rem; }
+.agent-sources > span { color: var(--text-tertiary, rgb(245 246 250 / .5)); margin-right: 2px; }
+.agent-sources a { padding: 3px 10px; border: 1px solid var(--glass-border, rgb(255 255 255 / .12)); border-radius: 999px; color: var(--text-secondary, rgb(245 246 250 / .8)); text-decoration: none; }
+.agent-sources a:hover { color: var(--text-primary, #fff); border-color: var(--glass-border-strong, rgb(255 255 255 / .25)); }
+.user-message { position: relative; }
+.user-edit { position: absolute; left: -34px; top: 50%; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-tertiary, rgb(245 246 250 / .5)); cursor: pointer; opacity: 0; transform: translateY(-50%); transition: opacity 150ms ease-out; }
+.user-message:hover .user-edit, .user-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .user-edit { opacity: .7; left: -30px; } }

@@ -29,7 +29,7 @@ import { getAgentTemplates } from "./agentTemplates";
 import { MemoryChips } from "./components/MemoryChips";
 import { ProactiveNudgeCard } from "./components/ProactiveNudgeCard";
 import { StepsPanel } from "./components/StepsPanel";
-import { answerKey, AnswerFeedback, CountUp, DoneMark, JumpToLatest, WorkingState } from "./components/agent/AgentUI";
+import { answerKey, AnswerFeedback, CountUp, DoneMark, JumpToLatest, SourcesRow, WorkingState } from "./components/agent/AgentUI";
 import { readProcessStream } from "./lib/processStream";
 import { previewRoute } from "./lib/routePreview";
 import { SourceTag } from "./components/SourceTag";
@@ -1073,7 +1073,8 @@ export function App() {
       }
       kortiEvent("reaction", "alert");
       console.error("Processing error:", error);
-      const message = error instanceof Error ? error.message : "Please try again.";
+      const message = error instanceof TypeError ? "Kortexa could not be reached. Check your connection, then try again."
+        : error instanceof Error && error.message ? error.message : "Something went wrong on our side. Try again in a moment.";
       saveTurnOutput(`I couldn't complete that request. ${message}`, null);
       onComplete?.({ error: message });
       if (!localTextTask) await refreshStatus();
@@ -1746,6 +1747,8 @@ export function App() {
                           </div>
                           <div className="user-message">
                             <p>{turn.prompt}</p>
+                            {!isProcessing && <button type="button" className="user-edit" aria-label="Edit this message" title="Edit and resend"
+                              onClick={() => window.dispatchEvent(new CustomEvent("prompt-prefill", { detail: turn.prompt }))}><CraftIcon name="edit" size={14} /></button>}
                             <div className="message-avatar">{profileInitials || "K"}</div>
                           </div>
                         </div>
@@ -1768,6 +1771,7 @@ export function App() {
                               {turn.output.startsWith("I couldn't complete that request.") ? <><p role="alert">{turn.output}</p>{answerActions}</> : response?.result === turn.output
                                 ? <StreamingOutput animate={!response.streamed} output={turn.output} blocks={response.blocks || parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />
                                 : <OutputRenderer output={turn.output} blocks={parseAnswerBlocks(turn.output)} actions={answerActions} onVerify={cacheKey ? share => verifyCache(cacheKey, share) : undefined} />}
+                              {!isFailed && <SourcesRow text={turn.output} />}
                               {(turn.sourceLabel || (response?.result === turn.output ? response.sourceLabel : undefined)) && <SourceTag source={turn.sourceLabel || response!.sourceLabel!} />}
                             </AnswerCard>
                           ) : null}
